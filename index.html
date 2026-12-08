@@ -1,0 +1,1340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b0d12" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Calculator</title>
+  <style>
+    :root {
+      --bg: #0b0d12;
+      --surface: #141821;
+      --surface-2: #1c2230;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #e11d48;
+      --accent-2: #fb7185;
+      --ok: #10b981;
+      --border: rgba(255, 255, 255, 0.1);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      overscroll-behavior-y: contain;
+    }
+
+    button, select, textarea, input {
+      font-family: inherit;
+    }
+
+    textarea, input {
+      user-select: text;
+    }
+
+    /* ================= STEALTH CALCULATOR VAULT ================= */
+    .calc-shell {
+      min-height: 100vh;
+      max-width: 460px;
+      margin: 0 auto;
+      padding: 18px 14px 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: #090b10;
+    }
+
+    .calc-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 4px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .calc-display-box {
+      background: #11151f;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      margin: 10px 0 14px;
+      text-align: right;
+      min-height: 112px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      gap: 6px;
+    }
+
+    .calc-expr {
+      color: var(--muted);
+      font-size: 15px;
+      min-height: 20px;
+      word-break: break-all;
+    }
+
+    .calc-screen {
+      color: #ffffff;
+      font-size: clamp(32px, 9vw, 46px);
+      font-weight: 800;
+      line-height: 1.1;
+      word-break: break-all;
+    }
+
+    .calc-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    .c-btn {
+      height: 62px;
+      border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: #171c28;
+      color: #f8fafc;
+      font-size: 22px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .c-btn:active {
+      transform: scale(0.96);
+      filter: brightness(1.18);
+    }
+
+    .c-btn.fn {
+      background: #222938;
+      color: #e2e8f0;
+      font-size: 18px;
+    }
+
+    .c-btn.op {
+      background: #271722;
+      color: #fb7185;
+      border-color: rgba(225, 29, 72, 0.35);
+    }
+
+    .c-btn.eq {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent-2);
+    }
+
+    /* ================= MAIN VAULT APP ================= */
+    .vault-shell {
+      display: none;
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 12px 12px 86px;
+      min-height: 100vh;
+    }
+
+    .vault-shell.unlocked {
+      display: block;
+    }
+
+    .app-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+    }
+
+    .brand-left {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: 0.2px;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 13px;
+      margin-bottom: 12px;
+    }
+
+    .panel-title {
+      font-size: 14px;
+      font-weight: 800;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    select, input[type="text"], input[type="password"], textarea {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 13px;
+      outline: none;
+    }
+
+    select:focus, input:focus, textarea:focus {
+      border-color: var(--accent-2);
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 120px;
+      resize: vertical;
+      line-height: 1.5;
+    }
+
+    .btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn.primary {
+      background: var(--accent);
+      border-color: var(--accent-2);
+      color: #ffffff;
+    }
+
+    .btn.ok {
+      background: rgba(16, 185, 129, 0.18);
+      border-color: rgba(16, 185, 129, 0.5);
+      color: #6ee7b7;
+    }
+
+    .bridge-box {
+      background: var(--surface-2);
+      border: 1px dashed rgba(251, 113, 133, 0.45);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 12px;
+      color: #e2e8f0;
+      margin-bottom: 10px;
+      line-height: 1.45;
+    }
+
+    .out-box {
+      background: #0d1017;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      min-height: 92px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    .section {
+      display: none;
+    }
+
+    .section.active {
+      display: block;
+    }
+
+    .doc-viewer {
+      background: #0d1017;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-size: 13px;
+      line-height: 1.65;
+      min-height: 150px;
+    }
+
+    .notes-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .note-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .note-preview {
+      font-size: 12px;
+      color: var(--muted);
+      white-space: pre-wrap;
+      margin-top: 4px;
+      max-height: 54px;
+      overflow: hidden;
+    }
+
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 40;
+      background: rgba(11, 13, 18, 0.96);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      padding: 6px 4px;
+    }
+
+    .nav-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 800;
+      padding: 6px 2px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .nav-btn.active {
+      color: #ffffff;
+      background: rgba(225, 29, 72, 0.2);
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 60;
+      padding: 14px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 15px;
+      width: 100%;
+      max-width: 540px;
+      max-height: 88vh;
+      overflow-y: auto;
+    }
+
+    .img-stage {
+      background: #090b10;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      text-align: center;
+      margin: 10px 0;
+    }
+
+    .img-stage img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 8px;
+      display: block;
+      margin: 0 auto;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 74px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #1f2937;
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 80;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Print Styling for Clean PDF Export */
+    .print-area {
+      display: none;
+    }
+
+    @media print {
+      body * {
+        visibility: hidden !important;
+      }
+      .print-area, .print-area * {
+        visibility: visible !important;
+      }
+      .print-area {
+        display: block !important;
+        position: fixed;
+        inset: 0;
+        background: #ffffff;
+        color: #000000;
+        padding: 24px;
+        white-space: pre-wrap;
+        font-size: 13pt;
+        line-height: 1.6;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ================= STEALTH CALCULATOR SCREEN ================= -->
+  <div class="calc-shell" id="calcShell">
+    <div>
+      <div class="calc-top">
+        <span>Standard Calculator</span>
+        <span>DEG</span>
+      </div>
+      <div class="calc-display-box">
+        <div class="calc-expr" id="calcExpr"></div>
+        <div class="calc-screen" id="calcScreen">0</div>
+      </div>
+    </div>
+
+    <div class="calc-grid" id="calcGrid">
+      <button class="c-btn fn" data-c="AC">AC</button>
+      <button class="c-btn fn" data-c="DEL">⌫</button>
+      <button class="c-btn fn" data-c="%">%</button>
+      <button class="c-btn op" data-c="/">÷</button>
+
+      <button class="c-btn" data-c="7">7</button>
+      <button class="c-btn" data-c="8">8</button>
+      <button class="c-btn" data-c="9">9</button>
+      <button class="c-btn op" data-c="*">×</button>
+
+      <button class="c-btn" data-c="4">4</button>
+      <button class="c-btn" data-c="5">5</button>
+      <button class="c-btn" data-c="6">6</button>
+      <button class="c-btn op" data-c="-">−</button>
+
+      <button class="c-btn" data-c="1">1</button>
+      <button class="c-btn" data-c="2">2</button>
+      <button class="c-btn" data-c="3">3</button>
+      <button class="c-btn op" data-c="+">+</button>
+
+      <button class="c-btn fn" data-c="±">±</button>
+      <button class="c-btn" data-c="0">0</button>
+      <button class="c-btn" data-c=".">.</button>
+      <button class="c-btn eq" data-c="=">=</button>
+    </div>
+  </div>
+
+  <!-- ================= UNLOCKED PS TRANSLATOR & SUITE ================= -->
+  <div class="vault-shell" id="vaultShell">
+    <div class="app-header">
+      <div class="brand-left">
+        <svg width="42" height="42" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect width="100" height="100" rx="22" fill="#0b0d12"/>
+          <rect x="3" y="3" width="94" height="94" rx="20" stroke="#e11d48" stroke-width="3"/>
+          <path d="M24 34H76M24 50H62M24 66H76" stroke="#94a3b8" stroke-width="5" stroke-linecap="round"/>
+          <circle cx="72" cy="50" r="11" fill="#e11d48"/>
+          <text x="72" y="54" fill="#ffffff" font-size="11" font-weight="900" text-anchor="middle">PS</text>
+        </svg>
+        <div>
+          <div class="brand-title">R2P - PS Translator</div>
+          <div class="brand-sub">Offline Cipher • Bridge Engine • Notes & Doc</div>
+        </div>
+      </div>
+      <button class="btn" id="lockNowBtn">🔒 Calculator</button>
+    </div>
+
+    <!-- TAB 1: PS TRANSLATOR -->
+    <section id="tab-translate" class="section active">
+      <div class="panel">
+        <div class="panel-title">
+          <span>Line & Word Sensitive Translator</span>
+          <span style="font-size:11px;color:#6ee7b7;">● 100% Offline Ready</span>
+        </div>
+
+        <div class="row" style="margin-bottom:10px;">
+          <div class="group">
+            <select id="directionMode">
+              <option value="TO_PS">Other / Eng → PS Language</option>
+              <option value="FROM_PS">PS Language → Eng / Other</option>
+            </select>
+
+            <select id="bridgeLangSelect" title="Select Other Language">
+              <option value="en">English (Direct / Auto Bridge)</option>
+              <option value="bn">Bangla (বাংলা ↔ English ↔ PS)</option>
+              <option value="hi">Hindi (हिन्दी ↔ English ↔ PS)</option>
+              <option value="ar">Arabic (العربية ↔ English ↔ PS)</option>
+              <option value="es">Spanish (Español ↔ English ↔ PS)</option>
+            </select>
+          </div>
+
+          <div class="group">
+            <button class="btn primary" id="runTranslateBtn">⚡ Translate</button>
+            <button class="btn" id="clearTransBtn">Clear</button>
+          </div>
+        </div>
+
+        <div class="bridge-box" id="bridgeFlowInfo">
+          Bridge Route: <b>Other Language ↔ English (Auto) ↔ PS Language</b>
+        </div>
+
+        <textarea id="transInput" placeholder="Type line by line or word by word...&#10;Example: Hello World!"></textarea>
+
+        <div style="margin-top:10px;">
+          <div class="panel-title" style="margin-bottom:6px;">
+            <span>English Bridge (Auto)</span>
+            <button class="btn" id="copyEngBtn">Copy Eng</button>
+          </div>
+          <div class="out-box" id="engBridgeOutput" style="min-height:56px;">—</div>
+        </div>
+
+        <div style="margin-top:10px;">
+          <div class="panel-title" style="margin-bottom:6px;">
+            <span id="finalOutLabel">Final Output</span>
+            <button class="btn ok" id="copyFinalBtn">Copy Output</button>
+          </div>
+          <div class="out-box" id="finalOutput">—</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: SMART NOTEPAD -->
+    <section id="tab-notes" class="section">
+      <div class="panel">
+        <div class="panel-title">
+          <span>Smart Notepad</span>
+          <div class="group">
+            <button class="btn" id="noteToPsBtn">⇄ PS Translate</button>
+            <button class="btn primary" id="saveNoteBtn">💾 Save Note</button>
+          </div>
+        </div>
+
+        <input type="text" id="noteTitleInput" placeholder="Note title..." style="width:100%;margin-bottom:8px;" />
+        <textarea id="noteBodyInput" placeholder="Write your secret or study note here..."></textarea>
+
+        <div class="row" style="margin-top:10px;">
+          <div class="group">
+            <button class="btn" id="notePdfBtn">📄 Download / Print PDF</button>
+            <button class="btn ok" id="noteImgBtn">🖼️ View & Download Gallery Image</button>
+          </div>
+          <button class="btn" id="newNoteBtn">+ New</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title"><span>Saved Notes (Offline)</span></div>
+        <div class="notes-list" id="savedNotesList"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: REGISTRATION DOC -->
+    <section id="tab-doc" class="section">
+      <div class="panel">
+        <div class="panel-title">
+          <span>Registration Document</span>
+          <div class="group">
+            <button class="btn" id="docPdfBtn">📄 Download / Print PDF</button>
+            <button class="btn ok" id="docImgBtn">🖼️ View & Download Gallery Image</button>
+          </div>
+        </div>
+        <div class="doc-viewer" id="regDocViewer"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- PIN VERIFICATION MODAL (Required for Doc & Translator Actions) -->
+  <div class="modal-backdrop" id="pinModal">
+    <div class="modal-card" style="max-width:340px;text-align:center;">
+      <div style="font-weight:900;font-size:15px;">6-Digit PIN Required</div>
+      <div class="brand-sub" style="margin-top:4px;">Enter secret 6-digit PIN to proceed</div>
+      <input type="password" id="modalPinInput" maxlength="6" inputmode="numeric" placeholder="••••••"
+        style="width:100%;text-align:center;font-size:20px;letter-spacing:8px;margin:12px 0;" />
+      <div class="row" style="justify-content:center;">
+        <button class="btn" id="cancelPinModalBtn">Cancel</button>
+        <button class="btn primary" id="confirmPinModalBtn">Verify PIN</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GALLERY IMAGE VIEW & DOWNLOAD MODAL -->
+  <div class="modal-backdrop" id="imgModal">
+    <div class="modal-card">
+      <div class="panel-title">
+        <span id="imgModalTitle">Gallery Image Preview</span>
+        <button class="btn" id="closeImgModalBtn">✕</button>
+      </div>
+      <div class="img-stage">
+        <img id="generatedImgPreview" alt="Generated Document Image" />
+      </div>
+      <div class="row">
+        <span class="brand-sub">High-res PNG ready for Gallery</span>
+        <button class="btn primary" id="downloadImgBtn">⬇ Download to Gallery</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <div class="print-area" id="printArea"></div>
+
+  <nav class="bottom-nav" id="bottomNav" style="display:none;">
+    <button class="nav-btn active" data-tab="translate">🌐<span>Translator</span></button>
+    <button class="nav-btn" data-tab="notes">📝<span>Notepad</span></button>
+    <button class="nav-btn" data-tab="doc">📄<span>Reg Doc</span></button>
+  </nav>
+
+  <script>
+  (function () {
+    // =========================================================================
+    // DEVELOPER CONFIG (Edit ONLY in code; no reset option in UI)
+    // =========================================================================
+    const SECRET_UNLOCK_PIN = "151622";
+
+    // Paste your Registration Document text below anytime in code:
+    const REGISTRATION_DOC_TEXT = `R2P - REGISTRATION DOCUMENT
+----------------------------------------
+Status: Registered Member Document
+Access Mode: Protected / Offline Ready
+
+Instructions:
+Replace this text inside REGISTRATION_DOC_TEXT in index.html
+with your official registration details whenever needed.
+You can view it here, print/save as PDF, or export as a
+high-resolution gallery image.`;
+
+    // =========================================================================
+    // PS LANGUAGE CIPHER MAPPING (Case-Sensitive, Line & Word Sensitive)
+    // =========================================================================
+    const PS_MAP_UPPER = {
+      A: "F", B: "I", C: "A", D: "G", E: "M", F: "O", G: "D", H: "H", I: "N",
+      J: "T", K: "E", L: "R", M: "U", N: "Z", O: "Q", P: "S", Q: "W", R: "Y",
+      S: "P", T: "K", U: "L", V: "B", W: "V", X: "C", Y: "X", Z: "J"
+    };
+
+    const PS_MAP_LOWER = {};
+    const PS_REV_UPPER = {};
+    const PS_REV_LOWER = {};
+
+    for (const [k, v] of Object.entries(PS_MAP_UPPER)) {
+      const lk = k.toLowerCase();
+      const lv = v.toLowerCase();
+      PS_MAP_LOWER[lk] = lv;
+      PS_REV_UPPER[v] = k;
+      PS_REV_LOWER[lv] = lk;
+    }
+
+    function encodeEnglishToPS(text) {
+      return text.split("\n").map(line =>
+        line.split(/(\s+)/).map(token => {
+          if (/^\s+$/.test(token) || token === "") return token;
+          return [...token].map(ch => {
+            if (PS_MAP_UPPER[ch]) return PS_MAP_UPPER[ch];
+            if (PS_MAP_LOWER[ch]) return PS_MAP_LOWER[ch];
+            return ch;
+          }).join("");
+        }).join("")
+      ).join("\n");
+    }
+
+    function decodePSToEnglish(text) {
+      return text.split("\n").map(line =>
+        line.split(/(\s+)/).map(token => {
+          if (/^\s+$/.test(token) || token === "") return token;
+          return [...token].map(ch => {
+            if (PS_REV_UPPER[ch]) return PS_REV_UPPER[ch];
+            if (PS_REV_LOWER[ch]) return PS_REV_LOWER[ch];
+            return ch;
+          }).join("");
+        }).join("")
+      ).join("\n");
+    }
+
+    // =========================================================================
+    // FULL OFFLINE ENGLISH DICTIONARY & PHRASE ENGINE
+    // =========================================================================
+    const OFFLINE_DICT = {
+      "hello": "হ্যালো", "hi": "হাই", "hey": "হে", "good": "ভালো", "morning": "সকাল",
+      "afternoon": "দুপুর", "evening": "সন্ধ্যা", "night": "রাত", "welcome": "স্বাগতম",
+      "thanks": "ধন্যবাদ", "thank": "ধন্যবাদ", "please": "দয়া করে", "sorry": "দুঃখিত",
+      "yes": "হ্যাঁ", "no": "না", "ok": "ঠিক আছে", "okay": "ঠিক আছে", "bye": "বিদায়",
+      "i": "আমি", "me": "আমাকে", "my": "আমার", "mine": "আমার", "we": "আমরা", "us": "আমাদের", "our": "আমাদের",
+      "you": "তুমি", "your": "তোমার", "he": "সে", "him": "তাকে", "his": "তার",
+      "she": "সে", "her": "তার", "it": "এটা", "its": "এর", "they": "তারা", "them": "তাদের", "their": "তাদের",
+      "is": "হয়", "am": "হই", "are": "হয়", "was": "ছিল", "were": "ছিল", "be": "হওয়া", "been": "হয়েছে",
+      "have": "আছে", "has": "আছে", "had": "ছিল", "do": "করা", "does": "করে", "did": "করেছিল",
+      "will": "করবে", "would": "করত", "can": "পারি", "could": "পারতাম", "should": "উচিত",
+      "secret": "গোপন", "code": "কোড", "message": "বার্তা", "note": "নোট", "document": "নথি",
+      "word": "শব্দ", "line": "লাইন", "language": "ভাষা", "english": "ইংরেজি", "bangla": "বাংলা",
+      "world": "পৃথিবী", "friend": "বন্ধু", "friends": "বন্ধুরা", "team": "দল", "group": "গ্রুপ",
+      "home": "বাড়ি", "school": "স্কুল", "book": "বই", "study": "পড়াশোনা", "time": "সময়",
+      "today": "আজ", "tomorrow": "আগামীকাল", "yesterday": "গতকাল", "day": "দিন", "week": "সপ্তাহ",
+      "new": "নতুন", "old": "পুরনো", "big": "বড়", "small": "ছোট", "fast": "দ্রুত", "slow": "ধীর",
+      "safe": "নিরাপদ", "open": "খোলা", "close": "বন্ধ", "start": "শুরু", "stop": "থামো",
+      "love": "ভালোবাসা", "like": "পছন্দ", "know": "জানা", "think": "ভাবা", "see": "দেখা",
+      "go": "যাওয়া", "come": "আসা", "make": "তৈরি করা", "write": "লেখা", "read": "পড়া",
+      "send": "পাঠানো", "get": "পাওয়া", "give": "দেওয়া", "take": "নেওয়া", "work": "কাজ",
+      "name": "নাম", "place": "স্থান", "water": "পানি", "food": "খাবার", "man": "মানুষ", "woman": "নারী"
+    };
+
+    const BN_TO_EN_DICT = {};
+    for (const [en, bn] of Object.entries(OFFLINE_DICT)) {
+      if (!BN_TO_EN_DICT[bn]) BN_TO_EN_DICT[bn] = en;
+    }
+
+    const OTHER_TO_EN_PHRASES = {
+      "hi": {
+        "नमस्ते": "hello", "धन्यवाद": "thank you", "मैं": "i", "तुम": "you", "हम": "we",
+        "गुप्त": "secret", "संदेश": "message", "भाषा": "language", "अच्छा": "good", "हाँ": "yes", "नहीं": "no"
+      },
+      "ar": {
+        "مرحبا": "hello", "شكرا": "thank you", "أنا": "i", "أنت": "you", "نحن": "we",
+        "سر": "secret", "رسالة": "message", "لغة": "language", "جيد": "good", "نعم": "yes", "لا": "no"
+      },
+      "es": {
+        "hola": "hello", "gracias": "thank you", "yo": "i", "tu": "you", "nosotros": "we",
+        "secreto": "secret", "mensaje": "message", "idioma": "language", "bueno": "good", "si": "yes", "no": "no"
+      }
+    };
+
+    const EN_TO_OTHER_PHRASES = {
+      "hi": { "hello": "नमस्ते", "thank you": "धन्यवाद", "secret": "गुप्त", "message": "संदेश", "language": "भाषा", "good": "अच्छा" },
+      "ar": { "hello": "مرحبا", "thank you": "شكرا", "secret": "سر", "message": "رسالة", "language": "لغة", "good": "جيد" },
+      "es": { "hello": "hola", "thank you": "gracias", "secret": "secreto", "message": "mensaje", "language": "idioma", "good": "bueno" }
+    };
+
+    function offlineOtherToEnglish(text, lang) {
+      if (!text.trim() || lang === "en") return text;
+      return text.split("\n").map(line =>
+        line.split(/(\s+)/).map(token => {
+          if (/^\s+$/.test(token) || token === "") return token;
+          const clean = token.replace(/[.,!?;:()"'“”‘’।]/g, "");
+          const punc = token.slice(clean.length);
+          if (lang === "bn" && BN_TO_EN_DICT[clean]) return BN_TO_EN_DICT[clean] + punc;
+          const phraseMap = OTHER_TO_EN_PHRASES[lang] || {};
+          if (phraseMap[clean]) return phraseMap[clean] + punc;
+          return token;
+        }).join("")
+      ).join("\n");
+    }
+
+    function offlineEnglishToOther(text, lang) {
+      if (!text.trim() || lang === "en") return text;
+      return text.split("\n").map(line =>
+        line.split(/(\s+)/).map(token => {
+          if (/^\s+$/.test(token) || token === "") return token;
+          const clean = token.replace(/[.,!?;:()"'“”‘’]/g, "");
+          const punc = token.slice(clean.length);
+          const lower = clean.toLowerCase();
+          if (lang === "bn" && OFFLINE_DICT[lower]) return OFFLINE_DICT[lower] + punc;
+          const phraseMap = EN_TO_OTHER_PHRASES[lang] || {};
+          if (phraseMap[lower]) return phraseMap[lower] + punc;
+          return token;
+        }).join("")
+      ).join("\n");
+    }
+
+    // =========================================================================
+    // STATE & SESSION PIN GUARD
+    // =========================================================================
+    const NOTES_KEY = "r2p_ps_vault_notes_v1";
+    let isVaultUnlocked = false;
+    let sessionPinVerified = false;
+    let pendingPinAction = null;
+    let currentGeneratedImgDataUrl = "";
+    let currentGeneratedImgName = "r2p-export.png";
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => t.classList.remove("show"), 1800);
+    }
+
+    function requirePinThen(fn) {
+      if (sessionPinVerified && isVaultUnlocked) {
+        fn();
+        return;
+      }
+      pendingPinAction = fn;
+      document.getElementById("modalPinInput").value = "";
+      document.getElementById("pinModal").classList.add("open");
+      setTimeout(() => document.getElementById("modalPinInput").focus(), 60);
+    }
+
+    function unlockVault() {
+      isVaultUnlocked = true;
+      sessionPinVerified = true;
+      document.title = "R2P - PS Translator";
+      document.getElementById("calcShell").style.display = "none";
+      document.getElementById("vaultShell").classList.add("unlocked");
+      document.getElementById("bottomNav").style.display = "grid";
+      renderRegDoc();
+      renderSavedNotes();
+      updateBridgeLabel();
+      showToast("Vault Unlocked");
+    }
+
+    function lockToCalculator() {
+      isVaultUnlocked = false;
+      sessionPinVerified = false;
+      pendingPinAction = null;
+      document.title = "Calculator";
+      document.getElementById("vaultShell").classList.remove("unlocked");
+      document.getElementById("bottomNav").style.display = "none";
+      document.getElementById("calcShell").style.display = "flex";
+      calcReset();
+    }
+
+    // =========================================================================
+    // CALCULATOR LOGIC + 6-DIGIT PIN OPERATOR TRIGGER
+    // =========================================================================
+    let cCurrent = "0";
+    let cPrev = null;
+    let cOp = null;
+    let cResetNext = false;
+
+    function updateCalcScreen(exprText = "") {
+      document.getElementById("calcScreen").textContent = cCurrent;
+      if (exprText !== undefined) {
+        document.getElementById("calcExpr").textContent = exprText;
+      }
+    }
+
+    function calcReset() {
+      cCurrent = "0";
+      cPrev = null;
+      cOp = null;
+      cResetNext = false;
+      updateCalcScreen("");
+    }
+
+    function computeCalc(a, b, op) {
+      const x = parseFloat(a);
+      const y = parseFloat(b);
+      if (Number.isNaN(x) || Number.isNaN(y)) return "0";
+      if (op === "+") return String(x + y);
+      if (op === "-") return String(x - y);
+      if (op === "*") return String(x * y);
+      if (op === "/") return y === 0 ? "Error" : String(x / y);
+      return b;
+    }
+
+    function handleCalcKey(key) {
+      const isOperatorOrEq = ["+", "-", "*", "/", "="].includes(key);
+
+      if (isOperatorOrEq && cCurrent === SECRET_UNLOCK_PIN && cPrev === null) {
+        unlockVault();
+        return;
+      }
+
+      if (key === "AC") {
+        calcReset();
+        return;
+      }
+
+      if (key === "DEL") {
+        if (cResetNext || cCurrent.length <= 1) {
+          cCurrent = "0";
+          cResetNext = false;
+        } else {
+          cCurrent = cCurrent.slice(0, -1);
+        }
+        updateCalcScreen();
+        return;
+      }
+
+      if (key === "±") {
+        if (cCurrent !== "0" && cCurrent !== "Error") {
+          cCurrent = cCurrent.startsWith("-") ? cCurrent.slice(1) : "-" + cCurrent;
+          updateCalcScreen();
+        }
+        return;
+      }
+
+      if (key === "%") {
+        const val = parseFloat(cCurrent);
+        if (!Number.isNaN(val)) {
+          cCurrent = String(val / 100);
+          updateCalcScreen();
+        }
+        return;
+      }
+
+      if (/^[0-9]$/.test(key)) {
+        if (cCurrent === "0" || cResetNext || cCurrent === "Error") {
+          cCurrent = key;
+          cResetNext = false;
+        } else {
+          cCurrent += key;
+        }
+        updateCalcScreen();
+        return;
+      }
+
+      if (key === ".") {
+        if (cResetNext) {
+          cCurrent = "0.";
+          cResetNext = false;
+        } else if (!cCurrent.includes(".")) {
+          cCurrent += ".";
+        }
+        updateCalcScreen();
+        return;
+      }
+
+      if (["+", "-", "*", "/"].includes(key)) {
+        if (cOp && !cResetNext && cPrev !== null) {
+          cCurrent = computeCalc(cPrev, cCurrent, cOp);
+        }
+        cPrev = cCurrent;
+        cOp = key;
+        cResetNext = true;
+        const sym = key === "*" ? "×" : key === "/" ? "÷" : key === "-" ? "−" : "+";
+        updateCalcScreen(`${cPrev} ${sym}`);
+        return;
+      }
+
+      if (key === "=") {
+        if (cOp && cPrev !== null) {
+          const sym = cOp === "*" ? "×" : cOp === "/" ? "÷" : cOp === "-" ? "−" : "+";
+          const fullExpr = `${cPrev} ${sym} ${cCurrent} =`;
+          cCurrent = computeCalc(cPrev, cCurrent, cOp);
+          cPrev = null;
+          cOp = null;
+          cResetNext = true;
+          updateCalcScreen(fullExpr);
+        }
+      }
+    }
+
+    document.querySelectorAll("#calcGrid .c-btn").forEach(btn => {
+      btn.addEventListener("click", () => handleCalcKey(btn.dataset.c));
+    });
+
+    // =========================================================================
+    // TRANSLATION PIPELINE (PIN PROTECTED)
+    // =========================================================================
+    function updateBridgeLabel() {
+      const mode = document.getElementById("directionMode").value;
+      const langSel = document.getElementById("bridgeLangSelect");
+      const langName = langSel.options[langSel.selectedIndex].text.split(" ")[0];
+      const infoEl = document.getElementById("bridgeFlowInfo");
+      const outLbl = document.getElementById("finalOutLabel");
+
+      if (mode === "TO_PS") {
+        infoEl.innerHTML = `Pipeline: <b>${langName} → English (Auto) → PS Language</b> (Line & Word Sensitive)`;
+        outLbl.textContent = "PS Language Output";
+      } else {
+        infoEl.innerHTML = `Pipeline: <b>PS Language → English (Auto) → ${langName}</b> (Line & Word Sensitive)`;
+        outLbl.textContent = `${langName} Output`;
+      }
+    }
+
+    function executeTranslation() {
+      const raw = document.getElementById("transInput").value;
+      const mode = document.getElementById("directionMode").value;
+      const lang = document.getElementById("bridgeLangSelect").value;
+
+      if (!raw.trim()) {
+        document.getElementById("engBridgeOutput").textContent = "—";
+        document.getElementById("finalOutput").textContent = "—";
+        return;
+      }
+
+      if (mode === "TO_PS") {
+        const englishBridge = lang === "en" ? raw : offlineOtherToEnglish(raw, lang);
+        const psResult = encodeEnglishToPS(englishBridge);
+        document.getElementById("engBridgeOutput").textContent = englishBridge;
+        document.getElementById("finalOutput").textContent = psResult;
+      } else {
+        const englishBridge = decodePSToEnglish(raw);
+        const finalResult = lang === "en" ? englishBridge : offlineEnglishToOther(englishBridge, lang);
+        document.getElementById("engBridgeOutput").textContent = englishBridge;
+        document.getElementById("finalOutput").textContent = finalResult;
+      }
+    }
+
+    document.getElementById("directionMode").addEventListener("change", () => {
+      updateBridgeLabel();
+      requirePinThen(executeTranslation);
+    });
+
+    document.getElementById("bridgeLangSelect").addEventListener("change", () => {
+      updateBridgeLabel();
+      requirePinThen(executeTranslation);
+    });
+
+    document.getElementById("runTranslateBtn").addEventListener("click", () => {
+      requirePinThen(executeTranslation);
+    });
+
+    document.getElementById("clearTransBtn").addEventListener("click", () => {
+      requirePinThen(() => {
+        document.getElementById("transInput").value = "";
+        document.getElementById("engBridgeOutput").textContent = "—";
+        document.getElementById("finalOutput").textContent = "—";
+      });
+    });
+
+    document.getElementById("copyEngBtn").addEventListener("click", () => {
+      requirePinThen(() => {
+        const txt = document.getElementById("engBridgeOutput").textContent;
+        if (txt && txt !== "—") {
+          navigator.clipboard?.writeText(txt);
+          showToast("English bridge copied");
+        }
+      });
+    });
+
+    document.getElementById("copyFinalBtn").addEventListener("click", () => {
+      requirePinThen(() => {
+        const txt = document.getElementById("finalOutput").textContent;
+        if (txt && txt !== "—") {
+          navigator.clipboard?.writeText(txt);
+          showToast("Output copied");
+        }
+      });
+    });
+
+    // =========================================================================
+    // SMART NOTEPAD (NO GALLERY IMAGE INPUT; PDF + GALLERY IMAGE EXPORT)
+    // =========================================================================
+    function getNotes() {
+      try {
+        return JSON.parse(localStorage.getItem(NOTES_KEY) || "[]");
+      } catch {
+        return [];
+      }
+    }
+
+    function saveNotesList(arr) {
+      localStorage.setItem(NOTES_KEY, JSON.stringify(arr));
+    }
+
+    function renderSavedNotes() {
+      const list = getNotes();
+      const wrap = document.getElementById("savedNotesList");
+      if (!list.length) {
+        wrap.innerHTML = `<div class="brand-sub">No saved notes yet.</div>`;
+        return;
+      }
+      wrap.innerHTML = list.map(n => `
+        <div class="note-card">
+          <div style="min-width:0;flex:1;">
+            <div style="font-weight:800;font-size:13px;">${escapeHtml(n.title || "Untitled Note")}</div>
+            <div class="brand-sub">${escapeHtml(n.time || "")}</div>
+            <div class="note-preview">${escapeHtml(n.body || "")}</div>
+          </div>
+          <div class="group">
+            <button class="btn" data-open-note="${n.id}">Open</button>
+            <button class="btn" data-del-note="${n.id}">✕</button>
+          </div>
+        </div>
+      `).join("");
+
+      wrap.querySelectorAll("[data-open-note]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const found = getNotes().find(x => x.id === btn.dataset.openNote);
+          if (found) {
+            document.getElementById("noteTitleInput").value = found.title;
+            document.getElementById("noteBodyInput").value = found.body;
+            showToast("Note loaded");
+          }
+        });
+      });
+
+      wrap.querySelectorAll("[data-del-note]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const next = getNotes().filter(x => x.id !== btn.dataset.delNote);
+          saveNotesList(next);
+          renderSavedNotes();
+          showToast("Note deleted");
+        });
+      });
+    }
+
+    function escapeHtml(s) {
+      return String(s)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    document.getElementById("saveNoteBtn").addEventListener("click", () => {
+      const title = document.getElementById("noteTitleInput").value.trim() || "Untitled Note";
+      const body = document.getElementById("noteBodyInput").value;
+      if (!body.trim()) {
+        showToast("Write something first");
+        return;
+      }
+      const list = getNotes();
+      list.unshift({
+        id: "n_" + Date.now(),
+        title,
+        body,
+        time: new Date().toLocaleString([], { month: "short", day: "2-digit", hour: "2-digit", minute: "2-digit" })
+      });
+      saveNotesList(list.slice(0, 40));
+      renderSavedNotes();
+      showToast("Note saved offline");
+    });
+
+    document.getElementById("newNoteBtn").addEventListener("click", () => {
+      document.getElementById("noteTitleInput").value = "";
+      document.getElementById("noteBodyInput").value = "";
+    });
+
+    document.getElementById("noteToPsBtn").addEventListener("click", () => {
+      requirePinThen(() => {
+        const body = document.getElementById("noteBodyInput").value;
+        if (!body.trim()) {
+          showToast("Nothing to translate");
+          return;
+        }
+        document.getElementById("noteBodyInput").value = encodeEnglishToPS(body);
+        showToast("Converted to PS Language");
+      });
+    });
+
+    // =========================================================================
+    // REGISTRATION DOC (PIN REQUIRED) + PDF & GALLERY IMAGE EXPORT
+    // =========================================================================
+    function renderRegDoc() {
+      document.getElementById("regDocViewer").textContent = REGISTRATION_DOC_TEXT;
+    }
+
+    function triggerPdfPrint(title, content) {
+      const area = document.getElementById("printArea");
+      area.textContent = `${title}\n\n${content}`;
+      window.print();
+    }
+
+    function generateGalleryImage(title, bodyText, fileName) {
+      const lines = [];
+      const maxChars = 48;
+      for (const rawLine of bodyText.split("\n")) {
+        if (rawLine.length <= maxChars) {
+          lines.push(rawLine);
+        } else {
+          let idx = 0;
+          while (idx < rawLine.length) {
+            lines.push(rawLine.slice(idx, idx + maxChars));
+            idx += maxChars;
+          }
+        }
+      }
+
+      const width = 900;
+      const lineHeight = 32;
+      const headerHeight = 110;
+      const footerHeight = 60;
+      const height = Math.max(480, headerHeight + lines.length * lineHeight + footerHeight);
+
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+
+      ctx.fillStyle = "#0b0d12";
+      ctx.fillRect(0, 0, width, height);
+
+      ctx.strokeStyle = "#e11d48";
+      ctx.lineWidth = 4;
+      ctx.strokeRect(18, 18, width - 36, height - 36);
+
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = "bold 26px system-ui, sans-serif";
+      ctx.fillText(title, 44, 68);
+
+      ctx.strokeStyle = "rgba(255,255,255,0.14)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(44, 88);
+      ctx.lineTo(width - 44, 88);
+      ctx.stroke();
+
+      ctx.fillStyle = "#e2e8f0";
+      ctx.font = "21px system-ui, sans-serif";
+      lines.forEach((ln, i) => {
+        ctx.fillText(ln, 44, headerHeight + 24 + i * lineHeight);
+      });
+
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "15px system-ui, sans-serif";
+      ctx.fillText("R2P Offline Export", 44, height - 26);
+
+      currentGeneratedImgDataUrl = canvas.toDataURL("image/png");
+      currentGeneratedImgName = fileName;
+
+      document.getElementById("imgModalTitle").textContent = title;
+      document.getElementById("generatedImgPreview").src = currentGeneratedImgDataUrl;
+      document.getElementById("imgModal").classList.add("open");
+    }
+
+    document.getElementById("notePdfBtn").addEventListener("click", () => {
+      const title = document.getElementById("noteTitleInput").value.trim() || "Notepad Export";
+      const body = document.getElementById("noteBodyInput").value || "";
+      if (!body.trim()) {
+        showToast("Note is empty");
+        return;
+      }
+      triggerPdfPrint(title, body);
+    });
+
+    document.getElementById("noteImgBtn").addEventListener("click", () => {
+      const title = document.getElementById("noteTitleInput").value.trim() || "Notepad Image";
+      const body = document.getElementById("noteBodyInput").value || "";
+      if (!body.trim()) {
+        showToast("Note is empty");
+        return;
+      }
+      generateGalleryImage(title, body, "r2p-note.png");
+    });
+
+    document.getElementById("docPdfBtn").addEventListener("click", () => {
+      requirePinThen(() => {
+        triggerPdfPrint("Registration Document", REGISTRATION_DOC_TEXT);
+      });
+    });
+
+    document.getElementById("docImgBtn").addEventListener("click", () => {
+      requirePinThen(() => {
+        generateGalleryImage("Registration Document", REGISTRATION_DOC_TEXT, "r2p-registration-doc.png");
+      });
+    });
+
+    document.getElementById("downloadImgBtn").addEventListener("click", () => {
+      if (!currentGeneratedImgDataUrl) return;
+      const a = document.createElement("a");
+      a.href = currentGeneratedImgDataUrl;
+      a.download = currentGeneratedImgName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      showToast("Saved to Gallery / Downloads");
+    });
+
+    document.getElementById("closeImgModalBtn").addEventListener("click", () => {
+      document.getElementById("imgModal").classList.remove("open");
+    });
+
+    // =========================================================================
+    // PIN MODAL HANDLERS & BOTTOM NAVIGATION
+    // =========================================================================
+    document.getElementById("cancelPinModalBtn").addEventListener("click", () => {
+      pendingPinAction = null;
+      document.getElementById("pinModal").classList.remove("open");
+    });
+
+    document.getElementById("confirmPinModalBtn").addEventListener("click", () => {
+      const entered = document.getElementById("modalPinInput").value.trim();
+      if (entered === SECRET_UNLOCK_PIN) {
+        sessionPinVerified = true;
+        document.getElementById("pinModal").classList.remove("open");
+        const fn = pendingPinAction;
+        pendingPinAction = null;
+        if (typeof fn === "function") fn();
+      } else {
+        showToast("Incorrect PIN");
+        document.getElementById("modalPinInput").value = "";
+      }
+    });
+
+    document.getElementById("lockNowBtn").addEventListener("click", lockToCalculator);
+
+    document.querySelectorAll("#bottomNav .nav-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const tab = btn.dataset.tab;
+        const switchTab = () => {
+          document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+          document.querySelectorAll("#bottomNav .nav-btn").forEach(b => b.classList.remove("active"));
+          document.getElementById("tab-" + tab).classList.add("active");
+          btn.classList.add("active");
+          if (tab === "doc") renderRegDoc();
+        };
+
+        if (tab === "translate" || tab === "doc") {
+          requirePinThen(switchTab);
+        } else {
+          switchTab();
+        }
+      });
+    });
+  })();
+  </script>
+</body>
+</html>
