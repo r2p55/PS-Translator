@@ -252,9 +252,9 @@
     }
 
     textarea {
-      min-height: 110px;
+      min-height: 125px;
       resize: vertical;
-      line-height: 1.5;
+      line-height: 1.55;
     }
 
     .btn {
@@ -300,11 +300,11 @@
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 12px;
-      min-height: 92px;
+      min-height: 105px;
       white-space: pre-wrap;
       word-break: break-word;
       font-size: 13px;
-      line-height: 1.55;
+      line-height: 1.6;
     }
 
     .section {
@@ -322,9 +322,11 @@
       padding: 14px;
       white-space: pre-wrap;
       word-break: break-word;
-      font-size: 14px;
+      font-size: 15px;
+      font-weight: 700;
       line-height: 1.65;
-      min-height: 150px;
+      min-height: 90px;
+      margin-bottom: 12px;
     }
 
     .notes-list {
@@ -541,7 +543,7 @@
         </svg>
         <div>
           <div class="brand-title">R2P - PS Translator</div>
-          <div class="brand-sub">14 Languages • PS Cipher Bridge • Notes & Doc</div>
+          <div class="brand-sub">14 Languages • Paragraph & Sentence Engine</div>
         </div>
       </div>
       <button type="button" class="btn" id="lockNowBtn">🔒 Calculator</button>
@@ -551,7 +553,7 @@
     <section id="tab-translate" class="section active">
       <div class="panel">
         <div class="panel-title">
-          <span>Line & Word Sensitive Translator</span>
+          <span>Paragraph, Sentence & Word Translator</span>
           <span style="font-size:11px;color:#6ee7b7;">● 14 Languages Ready</span>
         </div>
 
@@ -574,13 +576,13 @@
         </div>
 
         <div class="panel-title" style="margin-bottom:6px;">
-          <span>Input Text</span>
+          <span>Input Paragraph / Sentences</span>
           <div class="group">
             <button type="button" class="btn primary" id="runTranslateBtn">⚡ Translate</button>
             <button type="button" class="btn" id="clearTransBtn">Clear</button>
           </div>
         </div>
-        <textarea id="transInput" placeholder="Write here..."></textarea>
+        <textarea id="transInput" placeholder="Write a word, sentence, or full paragraph here..."></textarea>
 
         <div style="margin-top:12px;">
           <div class="panel-title" style="margin-bottom:6px;">
@@ -617,7 +619,7 @@
         <input type="text" id="noteTitleInput" placeholder="Note title..." style="margin-bottom:8px;" />
 
         <div class="panel-title" style="margin-bottom:6px;">
-          <span>Input Text</span>
+          <span>Input Paragraph / Text</span>
           <div class="group">
             <button type="button" class="btn primary" id="noteTranslateBtn">⚡ Translate</button>
             <button type="button" class="btn" id="newNoteBtn">+ New</button>
@@ -651,13 +653,28 @@
     <section id="tab-doc" class="section">
       <div class="panel">
         <div class="panel-title">
-          <span>Registration Document</span>
+          <span>Registration Document (PS Vault Source)</span>
           <div class="group">
             <button type="button" class="btn" id="docPdfBtn">📄 Download / Print PDF</button>
             <button type="button" class="btn ok" id="docImgBtn">🖼️ View & Download Gallery Image</button>
           </div>
         </div>
+
         <div class="doc-viewer" id="regDocViewer"></div>
+
+        <div class="lang-field" style="margin-bottom:10px;">
+          <span class="lang-label">Convert Doc Text To Any Language</span>
+          <select id="docTargetLang"></select>
+        </div>
+
+        <div class="panel-title" style="margin-bottom:6px;">
+          <span>Converted Doc Output</span>
+          <div class="group">
+            <button type="button" class="btn primary" id="docConvertBtn">⚡ Convert Doc</button>
+            <button type="button" class="btn ok" id="copyDocOutBtn">Copy Output</button>
+          </div>
+        </div>
+        <div class="out-box" id="docConvertedOutput">—</div>
       </div>
     </section>
   </div>
@@ -706,7 +723,7 @@
   (function () {
     const SECRET_UNLOCK_PIN = "151622";
     const SECRET_UNLOCK_PRESS_COUNT = 5;
-    const REGISTRATION_DOC_TEXT = "I love Sayma";
+    const REGISTRATION_DOC_PLAIN = "I love Sayma";
 
     const SUPPORTED_LANGUAGES = [
       { code: "en", label: "English" },
@@ -730,13 +747,16 @@
       document.querySelectorAll("select.lang-select").forEach(sel => {
         sel.innerHTML = html;
       });
+      document.getElementById("docTargetLang").innerHTML = html;
       document.getElementById("transInLang").value = "en";
-      document.getElementById("transOutLang").value = "ps";
+      document.getElementById("transOutLang").value = "bn";
       document.getElementById("noteInLang").value = "en";
-      document.getElementById("noteOutLang").value = "ps";
+      document.getElementById("noteOutLang").value = "bn";
+      document.getElementById("docTargetLang").value = "bn";
     }
     populateLanguageSelects();
 
+    // Prevent pull-to-refresh
     let touchStartY = 0;
     document.addEventListener("touchstart", (e) => {
       if (e.touches.length === 1) touchStartY = e.touches[0].clientY;
@@ -751,12 +771,14 @@
       }
     }, { passive: false });
 
+    // =========================================================================
+    // PS CIPHER MAPPING
+    // =========================================================================
     const PS_MAP_UPPER = {
       A: "F", B: "I", C: "A", D: "G", E: "M", F: "O", G: "D", H: "H", I: "N",
       J: "T", K: "E", L: "R", M: "U", N: "Z", O: "Q", P: "S", Q: "W", R: "Y",
       S: "P", T: "K", U: "L", V: "B", W: "V", X: "C", Y: "X", Z: "J"
     };
-
     const PS_MAP_LOWER = {};
     const PS_REV_UPPER = {};
     const PS_REV_LOWER = {};
@@ -795,322 +817,449 @@
       ).join("\n");
     }
 
-    const PHRASE_EN_TO_BN = {
-      "how are you": "তুমি কেমন আছো",
-      "how are you doing": "তুমি কেমন আছো",
-      "i am fine": "আমি ভালো আছি",
-      "i am good": "আমি ভালো আছি",
-      "i love you": "আমি তোমাকে ভালোবাসি",
-      "i love sayma": "আমি সায়মাকে ভালোবাসি",
-      "what is your name": "তোমার নাম কী",
-      "my name is": "আমার নাম",
-      "where are you going": "তুমি কোথায় যাচ্ছো",
-      "where do you live": "তুমি কোথায় থাকো",
-      "i am going home": "আমি বাড়ি যাচ্ছি",
-      "i am coming": "আমি আসছি",
-      "please help me": "দয়া করে আমাকে সাহায্য করো",
-      "thank you very much": "অনেক ধন্যবাদ",
-      "good morning": "সুপ্রভাত",
-      "good afternoon": "শুভ অপরাহ্ন",
-      "good evening": "শুভ সন্ধ্যা",
-      "good night": "শুভ রাত্রি",
-      "see you later": "পরে দেখা হবে",
-      "see you tomorrow": "আগামীকাল দেখা হবে",
-      "take care": "খেয়াল রেখো",
-      "do not worry": "চিন্তা করো না",
-      "i do not know": "আমি জানি না",
-      "i don't know": "আমি জানি না",
-      "i understand": "আমি বুঝতে পেরেছি",
-      "i do not understand": "আমি বুঝতে পারছি না",
-      "what happened": "কী হয়েছে",
-      "are you ready": "তুমি কি প্রস্তুত",
-      "let us go": "চলো যাই",
-      "come here": "এখানে আসো",
-      "go there": "ওখানে যাও",
-      "wait a minute": "একটু অপেক্ষা করো",
-      "no problem": "কোনো সমস্যা নেই",
-      "of course": "অবশ্যই",
-      "happy birthday": "শুভ জন্মদিন"
-    };
+    const REGISTRATION_DOC_PS = encodeEnglishToPS(REGISTRATION_DOC_PLAIN);
 
-    const PHRASE_BN_TO_EN = {};
-    for (const [en, bn] of Object.entries(PHRASE_EN_TO_BN)) {
-      if (!PHRASE_BN_TO_EN[bn]) PHRASE_BN_TO_EN[bn] = en;
-    }
-
-    const WORD_EN_TO_BN = {
-      "i": "আমি", "me": "আমাকে", "my": "আমার", "mine": "আমার", "myself": "নিজেই",
-      "we": "আমরা", "us": "আমাদের", "our": "আমাদের", "ours": "আমাদের",
-      "you": "তুমি", "your": "তোমার", "yours": "তোমার", "yourself": "নিজেই",
-      "he": "সে", "him": "তাকে", "his": "তার",
-      "she": "সে", "her": "তাকে", "hers": "তার",
-      "it": "এটা", "its": "এর",
-      "they": "তারা", "them": "তাদের", "their": "তাদের",
-      "this": "এটা", "that": "ওটা", "these": "এগুলো", "those": "ওগুলো",
-      "who": "কে", "what": "কী", "where": "কোথায়", "when": "কখন", "why": "কেন", "how": "কীভাবে",
-      "am": "হই", "is": "হয়", "are": "হয়", "was": "ছিল", "were": "ছিল", "be": "হওয়া", "been": "হয়েছে",
+    // =========================================================================
+    // SENTENCE & PARAGRAPH TRANSLATION ENGINE (ONLINE + OFFLINE GRAMMAR ENGINE)
+    // =========================================================================
+    const EN_TO_BN_LEX = {
+      "i": "আমি", "me": "আমাকে", "my": "আমার", "mine": "আমার", "myself": "আমি নিজে",
+      "we": "আমরা", "us": "আমাদের", "our": "আমাদের", "ours": "আমাদের", "ourselves": "আমরা নিজেরা",
+      "you": "তুমি", "your": "তোমার", "yours": "তোমার", "yourself": "তুমি নিজে",
+      "he": "সে", "him": "তাকে", "his": "তার", "himself": "সে নিজে",
+      "she": "সে", "her": "তাকে", "hers": "তার", "herself": "সে নিজে",
+      "it": "এটা", "its": "এর", "itself": "এটা নিজে",
+      "they": "তারা", "them": "তাদের", "their": "তাদের", "theirs": "তাদের",
+      "this": "এই", "that": "ওই", "these": "এগুলো", "those": "ওগুলো",
+      "who": "কে", "whom": "কাকে", "whose": "কার", "what": "কী", "which": "কোনটি",
+      "where": "কোথায়", "when": "কখন", "why": "কেন", "how": "কীভাবে",
+      "a": "একটি", "an": "একটি", "the": "",
+      "am": "হই", "is": "হয়", "are": "হয়", "was": "ছিল", "were": "ছিল", "be": "হওয়া", "been": "হয়েছে", "being": "হওয়া",
       "have": "আছে", "has": "আছে", "had": "ছিল",
-      "do": "করা", "does": "করে", "did": "করেছিল", "done": "করা হয়েছে",
-      "will": "করবে", "would": "করত", "can": "পারি", "could": "পারতাম", "should": "উচিত", "must": "অবশ্যই",
-      "not": "না", "no": "না", "yes": "হ্যাঁ", "and": "এবং", "or": "অথবা", "but": "কিন্তু", "so": "তাই", "because": "কারণ",
-      "in": "মধ্যে", "on": "উপরে", "at": "কাছে", "to": "প্রতি", "from": "থেকে", "for": "জন্য", "with": "সাথে", "without": "ছাড়া", "about": "সম্পর্কে",
-      "hello": "হ্যালো", "hi": "হাই", "hey": "হে", "bye": "বিদায়", "goodbye": "বিদায়",
-      "good": "ভালো", "bad": "খারাপ", "great": "দারুণ", "nice": "সুন্দর", "happy": "খুশি", "sad": "দুঃখিত",
-      "love": "ভালোবাসা", "like": "পছন্দ", "hate": "ঘৃণা", "want": "চাওয়া", "need": "প্রয়োজন",
-      "know": "জানা", "think": "ভাবা", "feel": "অনুভব", "see": "দেখা", "look": "তাকানো", "watch": "দেখা",
-      "listen": "শোনা", "hear": "শোনা", "speak": "কথা বলা", "talk": "কথা বলা", "say": "বলা", "tell": "বলা", "ask": "জিজ্ঞাসা",
-      "go": "যাওয়া", "come": "আসা", "walk": "হাঁটা", "run": "দৌড়ানো", "sit": "বসা", "stand": "দাঁড়ানো", "sleep": "ঘুমানো", "wake": "জাগা",
-      "eat": "খাওয়া", "drink": "পান করা", "make": "তৈরি করা", "create": "তৈরি করা", "build": "গড়া",
-      "write": "লেখা", "read": "পড়া", "send": "পাঠানো", "receive": "পাওয়া", "get": "পাওয়া", "give": "দেওয়া", "take": "নেওয়া",
-      "open": "খোলা", "close": "বন্ধ", "start": "শুরু", "begin": "শুরু", "end": "শেষ", "stop": "থামা", "wait": "অপেক্ষা", "help": "সাহায্য",
-      "work": "কাজ", "play": "খেলা", "study": "পড়াশোনা", "learn": "শেখা", "teach": "শেখানো", "try": "চেষ্টা", "find": "খোঁজা", "keep": "রাখা",
-      "name": "নাম", "man": "মানুষ", "woman": "নারী", "boy": "ছেলে", "girl": "মেয়ে", "friend": "বন্ধু", "family": "পরিবার", "mother": "মা", "father": "বাবা",
-      "home": "বাড়ি", "house": "ঘর", "room": "কক্ষ", "school": "স্কুল", "college": "কলেজ", "office": "অফিস", "city": "শহর", "country": "দেশ", "world": "পৃথিবী",
-      "time": "সময়", "day": "দিন", "night": "রাত", "morning": "সকাল", "afternoon": "দুপুর", "evening": "সন্ধ্যা", "today": "আজ", "tomorrow": "আগামীকাল", "yesterday": "গতকাল",
-      "water": "পানি", "food": "খাবার", "book": "বই", "pen": "কলম", "phone": "ফোন", "mobile": "মোবাইল", "code": "কোড", "secret": "গোপন", "message": "বার্তা", "note": "নোট", "document": "নথি", "language": "ভাষা", "word": "শব্দ", "line": "লাইন",
-      "please": "দয়া করে", "thank": "ধন্যবাদ", "thanks": "ধন্যবাদ", "sorry": "দুঃখিত", "welcome": "স্বাগতম",
-      "new": "নতুন", "old": "পুরনো", "big": "বড়", "small": "ছোট", "long": "দীর্ঘ", "short": "ছোট", "high": "উঁচু", "low": "নিচু",
-      "fast": "দ্রুত", "slow": "ধীর", "easy": "সহজ", "hard": "কঠিন", "right": "সঠিক", "wrong": "ভুল", "true": "সত্য", "false": "মিথ্যা",
-      "one": "এক", "two": "দুই", "three": "তিন", "four": "চার", "five": "পাঁচ", "six": "ছয়", "seven": "সাত", "eight": "আট", "nine": "নয়", "ten": "দশ"
+      "do": "করা", "does": "করে", "did": "করেছিল", "done": "করা",
+      "will": "করব", "would": "করত", "shall": "করব", "should": "উচিত",
+      "can": "পারি", "could": "পারতাম", "may": "হতে পারে", "might": "হতে পারে", "must": "অবশ্যই",
+      "not": "না", "no": "না", "yes": "হ্যাঁ", "never": "কখনো না", "always": "সবসময়", "sometimes": "কখনো কখনো",
+      "and": "এবং", "or": "অথবা", "but": "কিন্তু", "so": "তাই", "because": "কারণ", "if": "যদি", "then": "তাহলে", "with": "সাথে", "without": "ছাড়া", "for": "জন্য", "from": "থেকে", "to": "তে", "in": "মধ্যে", "on": "উপরে", "at": "কাছে", "of": "এর", "about": "সম্পর্কে",
+      "eat": "খাই", "eats": "খায়", "ate": "খেয়েছিলাম", "eaten": "খাওয়া",
+      "rice": "ভাত", "water": "পানি", "food": "খাবার", "bread": "রুটি", "fish": "মাছ", "meat": "মাংস", "egg": "ডিম", "milk": "দুধ", "tea": "চা", "coffee": "কফি", "fruit": "ফল", "mango": "আম",
+      "go": "যাই", "goes": "যায়", "went": "গিয়েছিলাম", "gone": "যাওয়া",
+      "come": "আসি", "comes": "আসে", "came": "এসেছিলাম",
+      "see": "দেখি", "sees": "দেখে", "saw": "দেখেছিলাম", "seen": "দেখা", "look": "তাকানো", "watch": "দেখা",
+      "read": "পড়ি", "reads": "পড়ে", "write": "লিখি", "writes": "লিখে", "wrote": "লিখেছিলাম",
+      "speak": "কথা বলি", "talk": "কথা বলি", "say": "বলি", "says": "বলে", "said": "বলেছিলাম", "tell": "বলি", "told": "বলেছিলাম",
+      "love": "ভালোবাসি", "loves": "ভালোবাসে", "loved": "ভালোবেসেছিলাম",
+      "like": "পছন্দ করি", "likes": "পছন্দ করে", "want": "চাই", "wants": "চায়", "need": "প্রয়োজন", "know": "জানি", "understand": "বুঝি", "think": "ভাবি", "feel": "অনুভব করি",
+      "make": "তৈরি করি", "create": "তৈরি করি", "build": "গড়ি", "work": "কাজ করি", "play": "খেলি", "study": "পড়ি", "learn": "শিখি", "help": "সাহায্য করি", "sleep": "ঘুমাই", "wake": "জাগি", "walk": "হাঁটি", "run": "দৌড়াই", "live": "থাকি", "stay": "থাকি",
+      "good": "ভালো", "bad": "খারাপ", "great": "দারুণ", "nice": "সুন্দর", "happy": "খুশি", "sad": "দুঃখিত", "new": "নতুন", "old": "পুরনো", "big": "বড়", "small": "ছোট", "hot": "গরম", "cold": "ঠান্ডা", "fast": "দ্রুত", "slow": "ধীর", "easy": "সহজ", "hard": "কঠিন", "right": "সঠিক", "wrong": "ভুল", "true": "সত্য", "false": "মিথ্যা",
+      "hello": "হ্যালো", "hi": "হাই", "bye": "বিদায়", "goodbye": "বিদায়", "please": "দয়া করে", "thank": "ধন্যবাদ", "thanks": "ধন্যবাদ", "sorry": "দুঃখিত", "welcome": "স্বাগতম",
+      "morning": "সকাল", "afternoon": "দুপুর", "evening": "সন্ধ্যা", "night": "রাত", "day": "দিন", "today": "আজ", "tomorrow": "আগামীকাল", "yesterday": "গতকাল", "time": "সময়",
+      "home": "বাড়ি", "house": "ঘর", "school": "স্কুল", "college": "কলেজ", "book": "বই", "pen": "কলম", "phone": "ফোন", "name": "নাম", "friend": "বন্ধু", "family": "পরিবার", "mother": "মা", "father": "বাবা", "boy": "ছেলে", "girl": "মেয়ে", "man": "মানুষ", "woman": "নারী", "world": "পৃথিবী", "country": "দেশ", "city": "শহর", "note": "নোট", "paragraph": "অনুচ্ছেদ", "sentence": "বাক্য", "word": "শব্দ", "language": "ভাষা", "secret": "গোপন", "message": "বার্তা"
     };
 
-    const WORD_BN_TO_EN = {};
-    for (const [en, bn] of Object.entries(WORD_EN_TO_BN)) {
-      if (!WORD_BN_TO_EN[bn]) WORD_BN_TO_EN[bn] = en;
+    const BN_TO_EN_LEX = {};
+    for (const [en, bn] of Object.entries(EN_TO_BN_LEX)) {
+      if (bn && !BN_TO_EN_LEX[bn]) BN_TO_EN_LEX[bn] = en;
     }
-
-    Object.assign(WORD_BN_TO_EN, {
+    Object.assign(BN_TO_EN_LEX, {
       "আমি": "I", "আমাকে": "me", "আমার": "my", "আমরা": "we", "আমাদের": "our",
       "তুমি": "you", "তোমাকে": "you", "তোমার": "your", "আপনি": "you", "আপনার": "your",
       "সে": "he", "তাকে": "him", "তার": "his", "তারা": "they", "তাদের": "their",
       "এটা": "it", "এটি": "it", "এই": "this", "ওই": "that", "কী": "what", "কি": "what",
       "কোথায়": "where", "কখন": "when", "কেন": "why", "কীভাবে": "how", "কে": "who",
-      "ভালো": "good", "ভাল": "good", "ভালোবাসি": "love", "ভালবাসি": "love",
-      "খাই": "eat", "যাই": "go", "যাচ্ছি": "going", "আসি": "come", "আসছি": "coming",
+      "ভাত": "rice", "খাই": "eat", "খায়": "eats", "খেয়েছি": "ate", "ভালো": "good", "ভাল": "good",
+      "ভালোবাসি": "love", "ভালবাসি": "love", "যাই": "go", "যাচ্ছি": "going", "আসি": "come", "আসছি": "coming",
       "করি": "do", "করছি": "doing", "করেছি": "done", "লিখি": "write", "পড়ি": "read",
-      "জানি": "know", "বুঝি": "understand", "চাই": "want", "আছে": "have", "নেই": "no", "না": "no", "হ্যাঁ": "yes"
+      "জানি": "know", "বুঝি": "understand", "চাই": "want", "আছে": "have", "নেই": "no", "না": "not", "হ্যাঁ": "yes"
     });
 
+    function conjugateBanglaVerb(verbKey, subjLower, isNeg, isPast, isFuture, isProg) {
+      const baseMap = {
+        "eat": ["খাই", "খায়", "খাও"],
+        "go": ["যাই", "যায়", "যাও"],
+        "come": ["আসি", "আসে", "আসো"],
+        "see": ["দেখি", "দেখে", "দেখো"],
+        "read": ["পড়ি", "পড়ে", "পড়ো"],
+        "write": ["লিখি", "লিখে", "লেখো"],
+        "speak": ["কথা বলি", "কথা বলে", "কথা বলো"],
+        "talk": ["কথা বলি", "কথা বলে", "কথা বলো"],
+        "say": ["বলি", "বলে", "বলো"],
+        "tell": ["বলি", "বলে", "বলো"],
+        "love": ["ভালোবাসি", "ভালোবাসে", "ভালোবাসো"],
+        "like": ["পছন্দ করি", "পছন্দ করে", "পছন্দ করো"],
+        "want": ["চাই", "চায়", "চাও"],
+        "know": ["জানি", "জানে", "জানো"],
+        "understand": ["বুঝি", "বোঝে", "বোঝো"],
+        "make": ["তৈরি করি", "তৈরি করে", "তৈরি করো"],
+        "create": ["তৈরি করি", "তৈরি করে", "তৈরি করো"],
+        "work": ["কাজ করি", "কাজ করে", "কাজ করো"],
+        "play": ["খেলি", "খেলে", "খেলো"],
+        "study": ["পড়ি", "পড়ে", "পড়ো"],
+        "learn": ["শিখি", "শেখে", "শেখো"],
+        "help": ["সাহায্য করি", "সাহায্য করে", "সাহায্য করো"],
+        "sleep": ["ঘুমাই", "ঘুমায়", "ঘুমাও"],
+        "walk": ["হাঁটি", "হাঁটে", "হাঁটো"],
+        "run": ["দৌড়াই", "দৌড়ায়", "দৌড়াও"],
+        "live": ["থাকি", "থাকে", "থাকো"],
+        "stay": ["থাকি", "থাকে", "থাকো"],
+        "do": ["করি", "করে", "করো"]
+      };
+
+      let idx = 1;
+      if (subjLower === "i" || subjLower === "we") idx = 0;
+      else if (subjLower === "you") idx = 2;
+
+      const root = (baseMap[verbKey] && baseMap[verbKey][idx]) || EN_TO_BN_LEX[verbKey] || verbKey;
+
+      if (isFuture) {
+        if (subjLower === "i" || subjLower === "we") return isNeg ? `${root}ব না` : `${root}ব`;
+        if (subjLower === "you") return isNeg ? `${root}বে না` : `${root}বে`;
+        return isNeg ? `${root}বে না` : `${root}বে`;
+      }
+
+      if (isPast) {
+        if (subjLower === "i" || subjLower === "we") return isNeg ? `${root}নি` : `${root}ছিলাম`;
+        return isNeg ? `${root}নি` : `${root}ছিল`;
+      }
+
+      if (isProg) {
+        if (subjLower === "i" || subjLower === "we") return isNeg ? `${root}ছি না` : `${root}ছি`;
+        if (subjLower === "you") return isNeg ? `${root}ছো না` : `${root}ছো`;
+        return isNeg ? `${root}ছে না` : `${root}ছে`;
+      }
+
+      return isNeg ? `${root} না` : root;
+    }
+
+    function translateEnglishClauseToBangla(clause) {
+      const cleanClause = clause.trim();
+      if (!cleanClause) return "";
+      const lower = cleanClause.toLowerCase();
+
+      // Special common full sentences
+      const special = {
+        "how are you": "তুমি কেমন আছো",
+        "how are you doing": "তুমি কেমন আছো",
+        "i am fine": "আমি ভালো আছি",
+        "i am good": "আমি ভালো আছি",
+        "i love you": "আমি তোমাকে ভালোবাসি",
+        "i love sayma": "আমি সায়মাকে ভালোবাসি",
+        "what is your name": "তোমার নাম কী",
+        "good morning": "সুপ্রভাত",
+        "good night": "শুভ রাত্রি",
+        "thank you": "ধন্যবাদ",
+        "thank you very much": "অনেক ধন্যবাদ"
+      };
+      const noQ = lower.replace(/[?.!]+$/g, "").trim();
+      if (special[noQ]) return special[noQ];
+
+      const words = cleanClause.replace(/[.,!?;:]/g, "").split(/\s+/).filter(Boolean);
+      const wLow = words.map(w => w.toLowerCase());
+
+      // Pattern: Subject + (am/is/are/was/were/will/can) + (not)? + (verb/adj/ing) + (objects)
+      const subjects = ["i", "we", "you", "he", "she", "it", "they"];
+      if (words.length >= 2 && subjects.includes(wLow[0])) {
+        const subjWord = EN_TO_BN_LEX[wLow[0]] || words[0];
+        let pos = 1;
+        let isNeg = false;
+        let isPast = false;
+        let isFuture = false;
+        let isProg = false;
+        let auxBe = "";
+
+        if (["am", "is", "are"].includes(wLow[pos])) {
+          auxBe = "আছি";
+          if (wLow[0] === "you") auxBe = "আছো";
+          else if (["he", "she", "it", "they"].includes(wLow[0])) auxBe = "আছে";
+          pos++;
+        } else if (["was", "were"].includes(wLow[pos])) {
+          isPast = true;
+          auxBe = "ছিলাম";
+          if (wLow[0] !== "i" && wLow[0] !== "we") auxBe = "ছিল";
+          pos++;
+        } else if (["will", "shall", "would"].includes(wLow[pos])) {
+          isFuture = true;
+          pos++;
+        } else if (["can", "could"].includes(wLow[pos])) {
+          pos++;
+        }
+
+        if (wLow[pos] === "not" || wLow[pos] === "never") {
+          isNeg = true;
+          pos++;
+        }
+
+        const rest = wLow.slice(pos);
+        if (rest.length > 0) {
+          let verbToken = rest[0];
+          let objTokens = rest.slice(1);
+
+          if (verbToken.endsWith("ing") && verbToken.length > 4) {
+            isProg = true;
+            const stem = verbToken.slice(0, -3);
+            verbToken = EN_TO_BN_LEX[stem] ? stem : (EN_TO_BN_LEX[stem + "e"] ? stem + "e" : verbToken);
+          }
+
+          const mappedObjs = objTokens.map(t => {
+            if (t === "the" || t === "a" || t === "an") return "";
+            if (t === "you" && (verbToken === "love" || verbToken === "like" || verbToken === "help" || verbToken === "see")) return "তোমাকে";
+            if (t === "me") return "আমাকে";
+            if (t === "him" || t === "her") return "তাকে";
+            if (t === "them") return "তাদেরকে";
+            return EN_TO_BN_LEX[t] || t;
+          }).filter(Boolean).join(" ");
+
+          if (EN_TO_BN_LEX[verbToken] || isProg || isFuture) {
+            const vKey = Object.keys(EN_TO_BN_LEX).find(k => k === verbToken) || verbToken;
+            const conjVerb = conjugateBanglaVerb(vKey, wLow[0], isNeg, isPast, isFuture, isProg);
+            const canSuffix = (wLow[1] === "can" || wLow[1] === "could") ? " পারি" : "";
+            return `${subjWord} ${mappedObjs ? mappedObjs + " " : ""}${conjVerb}${canSuffix}`.replace(/\s+/g, " ").trim();
+          }
+
+          if (auxBe) {
+            const adjPart = rest.map(t => (t === "the" || t === "a" || t === "an") ? "" : (EN_TO_BN_LEX[t] || t)).filter(Boolean).join(" ");
+            return `${subjWord} ${adjPart} ${isNeg ? "না" : auxBe}`.replace(/\s+/g, " ").trim();
+          }
+        }
+      }
+
+      // Word-by-word fallback for general words
+      return cleanClause.split(/(\s+)/).map(tok => {
+        if (/^\s+$/.test(tok) || !tok) return tok;
+        const m = tok.match(/^([^\w\u0980-\u09FF]*)([\w\u0980-\u09FF]+)([^\w\u0980-\u09FF]*)$/);
+        if (!m) return tok;
+        const [, pre, core, post] = m;
+        const low = core.toLowerCase();
+        if (low === "a" || low === "an" || low === "the") return pre + post;
+        const tr = EN_TO_BN_LEX[low] || core;
+        return pre + tr + post;
+      }).join("").replace(/\s+/g, " ").trim();
+    }
+
+    function translateEnglishParagraphToBangla(text) {
+      return text.split("\n").map(line => {
+        if (!line.trim()) return "";
+        // Split by sentence delimiters while preserving punctuation
+        const parts = line.split(/([.!?]+(?:\s+|$))/);
+        let out = "";
+        for (let i = 0; i < parts.length; i += 2) {
+          const sent = parts[i] || "";
+          const punct = parts[i + 1] || "";
+          if (sent.trim()) {
+            const bnPunct = punct.replace(/\./g, "।");
+            out += translateEnglishClauseToBangla(sent) + bnPunct;
+          } else {
+            out += punct;
+          }
+        }
+        return out.trim();
+      }).join("\n");
+    }
+
+    function translateBanglaParagraphToEnglish(text) {
+      return text.split("\n").map(line => {
+        if (!line.trim()) return "";
+        const sentences = line.split(/([।.!?]+\s*)/);
+        let result = "";
+        for (let i = 0; i < sentences.length; i += 2) {
+          const s = (sentences[i] || "").trim();
+          const p = (sentences[i + 1] || "").replace(/।/g, ".");
+          if (!s) {
+            result += p;
+            continue;
+          }
+          const tokens = s.split(/\s+/).map(t => t.replace(/[।.,!?;:]/g, "")).filter(Boolean);
+          if (tokens.length >= 2) {
+            const first = BN_TO_EN_LEX[tokens[0]];
+            const last = BN_TO_EN_LEX[tokens[tokens.length - 1]];
+            if (first && last && tokens.length >= 3) {
+              const mid = tokens.slice(1, -1).map(w => BN_TO_EN_LEX[w] || w).join(" ");
+              const cap = first.charAt(0).toUpperCase() + first.slice(1);
+              result += `${cap} ${last} ${mid}`.trim() + p;
+              continue;
+            }
+          }
+          const mapped = tokens.map(w => BN_TO_EN_LEX[w] || w).join(" ");
+          const cap = mapped.charAt(0).toUpperCase() + mapped.slice(1);
+          result += cap + p;
+        }
+        return result.trim();
+      }).join("\n");
+    }
+
+    // Other languages dictionary + online MyMemory fallback for full paragraphs/sentences
     const LANG_EN_TO_OTHER = {
       es: {
-        "hello": "hola", "hi": "hola", "good": "bueno", "morning": "mañana", "night": "noche",
-        "thank": "gracias", "thanks": "gracias", "please": "por favor", "sorry": "lo siento",
-        "yes": "sí", "no": "no", "i": "yo", "you": "tú", "we": "nosotros", "they": "ellos",
-        "love": "amor", "friend": "amigo", "secret": "secreto", "message": "mensaje", "world": "mundo",
-        "how are you": "¿cómo estás?", "i love you": "te amo", "good morning": "buenos días"
+        "i": "yo", "you": "tú", "he": "él", "she": "ella", "we": "nosotros", "they": "ellos",
+        "eat": "como", "rice": "arroz", "water": "agua", "love": "amo", "good": "bueno",
+        "hello": "hola", "hi": "hola", "thank": "gracias", "thanks": "gracias", "please": "por favor",
+        "i eat rice": "yo como arroz", "i love you": "te amo", "how are you": "¿cómo estás?", "good morning": "buenos días"
       },
       hi: {
-        "hello": "नमस्ते", "hi": "नमस्ते", "good": "अच्छा", "morning": "सुबह", "night": "रात",
-        "thank": "धन्यवाद", "thanks": "धन्यवाद", "please": "कृपया", "sorry": "क्षमा करें",
-        "yes": "हाँ", "no": "नहीं", "i": "मैं", "you": "तुम", "we": "हम", "they": "वे",
-        "love": "प्यार", "friend": "दोस्त", "secret": "गुप्त", "message": "संदेश", "world": "दुनिया",
-        "how are you": "आप कैसे हैं?", "i love you": "मैं तुमसे प्यार करता हूँ", "good morning": "सुप्रभात"
+        "i": "मैं", "you": "तुम", "he": "वह", "she": "वह", "we": "हम", "they": "वे",
+        "eat": "खाता हूँ", "rice": "चावल", "water": "पानी", "love": "प्यार", "good": "अच्छा",
+        "hello": "नमस्ते", "hi": "नमस्ते", "thank": "धन्यवाद", "thanks": "धन्यवाद", "please": "कृपया",
+        "i eat rice": "मैं चावल खाता हूँ", "i love you": "मैं तुमसे प्यार करता हूँ", "how are you": "आप कैसे हैं?", "good morning": "सुप्रभात"
       },
       ar: {
-        "hello": "مرحبا", "hi": "مرحبا", "good": "جيد", "morning": "صباح", "night": "ليل",
-        "thank": "شكرا", "thanks": "شكرا", "please": "من فضلك", "sorry": "آسف",
-        "yes": "نعم", "no": "لا", "i": "أنا", "you": "أنت", "we": "نحن", "they": "هم",
-        "love": "حب", "friend": "صديق", "secret": "سر", "message": "رسالة", "world": "عالم",
-        "how are you": "كيف حالك؟", "i love you": "أنا أحبك", "good morning": "صباح الخير"
+        "i": "أنا", "you": "أنت", "he": "هو", "she": "هي", "we": "نحن", "they": "هم",
+        "eat": "آكل", "rice": "أرز", "water": "ماء", "love": "أحب", "good": "جيد",
+        "hello": "مرحبا", "hi": "مرحبا", "thank": "شكرا", "thanks": "شكرا", "please": "من فضلك",
+        "i eat rice": "أنا آكل الأرز", "i love you": "أنا أحبك", "how are you": "كيف حالك؟", "good morning": "صباح الخير"
       },
       zh: {
-        "hello": "你好", "hi": "你好", "good": "好", "morning": "早上", "night": "晚上",
-        "thank": "谢谢", "thanks": "谢谢", "please": "请", "sorry": "对不起",
-        "yes": "是", "no": "不", "i": "我", "you": "你", "we": "我们", "they": "他们",
-        "love": "爱", "friend": "朋友", "secret": "秘密", "message": "消息", "world": "世界",
-        "how are you": "你好吗？", "i love you": "我爱你", "good morning": "早上好"
+        "i": "我", "you": "你", "he": "他", "she": "她", "we": "我们", "they": "他们",
+        "eat": "吃", "rice": "米饭", "water": "水", "love": "爱", "good": "好",
+        "hello": "你好", "hi": "你好", "thank": "谢谢", "thanks": "谢谢", "please": "请",
+        "i eat rice": "我吃饭", "i love you": "我爱你", "how are you": "你好吗？", "good morning": "早上好"
       },
       ja: {
-        "hello": "こんにちは", "hi": "やあ", "good": "良い", "morning": "朝", "night": "夜",
-        "thank": "ありがとう", "thanks": "ありがとう", "please": "お願いします", "sorry": "ごめんなさい",
-        "yes": "はい", "no": "いいえ", "i": "私", "you": "あなた", "we": "私たち", "they": "彼ら",
-        "love": "愛", "friend": "友達", "secret": "秘密", "message": "メッセージ", "world": "世界",
-        "how are you": "お元気ですか？", "i love you": "愛しています", "good morning": "おはようございます"
+        "i": "私", "you": "あなた", "he": "彼", "she": "彼女", "we": "私たち", "they": "彼ら",
+        "eat": "食べる", "rice": "ご飯", "water": "水", "love": "愛", "good": "良い",
+        "hello": "こんにちは", "hi": "やあ", "thank": "ありがとう", "thanks": "ありがとう", "please": "お願いします",
+        "i eat rice": "私はご飯を食べます", "i love you": "愛しています", "how are you": "お元気ですか？", "good morning": "おはようございます"
       },
       ko: {
-        "hello": "안녕하세요", "hi": "안녕", "good": "좋아요", "morning": "아침", "night": "밤",
-        "thank": "감사합니다", "thanks": "고마워요", "please": "제발", "sorry": "죄송합니다",
-        "yes": "네", "no": "아니요", "i": "나", "you": "너", "we": "우리", "they": "그들",
-        "love": "사랑", "friend": "친구", "secret": "비밀", "message": "메시지", "world": "세계",
-        "how are you": "어떻게 지내세요?", "i love you": "사랑해요", "good morning": "좋은 아침이에요"
+        "i": "나", "you": "너", "he": "그", "she": "그녀", "we": "우리", "they": "그들",
+        "eat": "먹다", "rice": "밥", "water": "물", "love": "사랑", "good": "좋아요",
+        "hello": "안녕하세요", "hi": "안녕", "thank": "감사합니다", "thanks": "고마워요", "please": "제발",
+        "i eat rice": "나는 밥을 먹어요", "i love you": "사랑해요", "how are you": "어떻게 지내세요?", "good morning": "좋은 아침이에요"
       },
       ru: {
-        "hello": "привет", "hi": "привет", "good": "хороший", "morning": "утро", "night": "ночь",
-        "thank": "спасибо", "thanks": "спасибо", "please": "пожалуйста", "sorry": "извините",
-        "yes": "да", "no": "нет", "i": "я", "you": "ты", "we": "мы", "they": "они",
-        "love": "любовь", "friend": "друг", "secret": "секрет", "message": "сообщение", "world": "мир",
-        "how are you": "как дела?", "i love you": "я тебя люблю", "good morning": "доброе утро"
+        "i": "я", "you": "ты", "he": "он", "she": "она", "we": "мы", "they": "они",
+        "eat": "ем", "rice": "рис", "water": "вода", "love": "люблю", "good": "хороший",
+        "hello": "привет", "hi": "привет", "thank": "спасибо", "thanks": "спасибо", "please": "пожалуйста",
+        "i eat rice": "я ем рис", "i love you": "я тебя люблю", "how are you": "как дела?", "good morning": "доброе утро"
       },
       fr: {
-        "hello": "bonjour", "hi": "salut", "good": "bon", "morning": "matin", "night": "nuit",
-        "thank": "merci", "thanks": "merci", "please": "s'il vous plaît", "sorry": "désolé",
-        "yes": "oui", "no": "non", "i": "je", "you": "tu", "we": "nous", "they": "ils",
-        "love": "amour", "friend": "ami", "secret": "secret", "message": "message", "world": "monde",
-        "how are you": "comment ça va ?", "i love you": "je t'aime", "good morning": "bonjour"
+        "i": "je", "you": "tu", "he": "il", "she": "elle", "we": "nous", "they": "ils",
+        "eat": "mange", "rice": "riz", "water": "eau", "love": "aime", "good": "bon",
+        "hello": "bonjour", "hi": "salut", "thank": "merci", "thanks": "merci", "please": "s'il vous plaît",
+        "i eat rice": "je mange du riz", "i love you": "je t'aime", "how are you": "comment ça va ?", "good morning": "bonjour"
       },
       de: {
-        "hello": "hallo", "hi": "hallo", "good": "gut", "morning": "morgen", "night": "nacht",
-        "thank": "danke", "thanks": "danke", "please": "bitte", "sorry": "entschuldigung",
-        "yes": "ja", "no": "nein", "i": "ich", "you": "du", "we": "wir", "they": "sie",
-        "love": "liebe", "friend": "freund", "secret": "geheimnis", "message": "nachricht", "world": "welt",
-        "how are you": "wie geht es dir?", "i love you": "ich liebe dich", "good morning": "guten morgen"
+        "i": "ich", "you": "du", "he": "er", "she": "sie", "we": "wir", "they": "sie",
+        "eat": "esse", "rice": "reis", "water": "wasser", "love": "liebe", "good": "gut",
+        "hello": "hallo", "hi": "hallo", "thank": "danke", "thanks": "danke", "please": "bitte",
+        "i eat rice": "ich esse reis", "i love you": "ich liebe dich", "how are you": "wie geht es dir?", "good morning": "guten morgen"
       },
       pt: {
-        "hello": "olá", "hi": "oi", "good": "bom", "morning": "manhã", "night": "noite",
-        "thank": "obrigado", "thanks": "obrigado", "please": "por favor", "sorry": "desculpe",
-        "yes": "sim", "no": "não", "i": "eu", "you": "você", "we": "nós", "they": "eles",
-        "love": "amor", "friend": "amigo", "secret": "segredo", "message": "mensagem", "world": "mundo",
-        "how are you": "como vai?", "i love you": "eu te amo", "good morning": "bom dia"
+        "i": "eu", "you": "você", "he": "ele", "she": "ela", "we": "nós", "they": "eles",
+        "eat": "como", "rice": "arroz", "water": "água", "love": "amo", "good": "bom",
+        "hello": "olá", "hi": "oi", "thank": "obrigado", "thanks": "obrigado", "please": "por favor",
+        "i eat rice": "eu como arroz", "i love you": "eu te amo", "how are you": "como vai?", "good morning": "bom dia"
       },
       tr: {
-        "hello": "merhaba", "hi": "selam", "good": "iyi", "morning": "sabah", "night": "gece",
-        "thank": "teşekkürler", "thanks": "sağ ol", "please": "lütfen", "sorry": "özür dilerim",
-        "yes": "evet", "no": "hayır", "i": "ben", "you": "sen", "we": "biz", "they": "onlar",
-        "love": "aşk", "friend": "arkadaş", "secret": "gizli", "message": "mesaj", "world": "dünya",
-        "how are you": "nasılsın?", "i love you": "seni seviyorum", "good morning": "günaydın"
+        "i": "ben", "you": "sen", "he": "o", "she": "o", "we": "biz", "they": "onlar",
+        "eat": "yerim", "rice": "pirinç", "water": "su", "love": "aşk", "good": "iyi",
+        "hello": "merhaba", "hi": "selam", "thank": "teşekkürler", "thanks": "sağ ol", "please": "lütfen",
+        "i eat rice": "pilav yerim", "i love you": "seni seviyorum", "how are you": "nasılsın?", "good morning": "günaydın"
       }
     };
 
     const LANG_OTHER_TO_EN = {};
-    for (const [langCode, dict] of Object.entries(LANG_EN_TO_OTHER)) {
+    for (const [code, dict] of Object.entries(LANG_EN_TO_OTHER)) {
       const rev = {};
-      for (const [enKey, otherVal] of Object.entries(dict)) {
-        rev[otherVal.toLowerCase()] = enKey;
+      for (const [enK, val] of Object.entries(dict)) {
+        rev[val.toLowerCase()] = enK;
       }
-      LANG_OTHER_TO_EN[langCode] = rev;
+      LANG_OTHER_TO_EN[code] = rev;
     }
 
-    function smartEnglishToBanglaLine(line) {
-      const trimmedLower = line.toLowerCase().replace(/[?.!]+$/g, "").trim();
-      if (PHRASE_EN_TO_BN[trimmedLower]) {
-        const puncMatch = line.match(/[?.!]+$/);
-        const punc = puncMatch ? puncMatch[0] : "";
-        return PHRASE_EN_TO_BN[trimmedLower] + punc;
-      }
-
-      let working = line.replace(/\b([a-z]+)\s+and\s+([a-z]+)\b/gi, (_, a, b) => {
-        const ba = WORD_EN_TO_BN[a.toLowerCase()] || a;
-        const bb = WORD_EN_TO_BN[b.toLowerCase()] || b;
-        return `${ba} এবং ${bb}`;
-      });
-
-      return working.split(/(\s+)/).map(token => {
-        if (/^\s+$/.test(token) || token === "") return token;
-        const clean = token.replace(/[.,!?;:()"'“”‘’]/g, "");
-        const punc = token.slice(clean.length);
-        const lower = clean.toLowerCase();
-
-        if (WORD_EN_TO_BN[lower]) return WORD_EN_TO_BN[lower] + punc;
-        if (lower.endsWith("ing") && lower.length > 4) {
-          const base = lower.slice(0, -3);
-          const baseBn = WORD_EN_TO_BN[base] || WORD_EN_TO_BN[base + "e"];
-          if (baseBn) return `${baseBn} (চলমান)` + punc;
-        }
-        if (lower.endsWith("ed") && lower.length > 3) {
-          const base = lower.slice(0, -2);
-          const baseBn = WORD_EN_TO_BN[base] || WORD_EN_TO_BN[base + "e"];
-          if (baseBn) return `${baseBn} (অতীত)` + punc;
-        }
-        if (lower.endsWith("s") && lower.length > 2 && WORD_EN_TO_BN[lower.slice(0, -1)]) {
-          return WORD_EN_TO_BN[lower.slice(0, -1)] + punc;
-        }
-        return token;
-      }).join("");
-    }
-
-    function smartBanglaToEnglishLine(line) {
-      const trimmed = line.replace(/[?.!।]+$/g, "").trim();
-      if (PHRASE_BN_TO_EN[trimmed]) {
-        const puncMatch = line.match(/[?.!।]+$/);
-        const punc = puncMatch ? puncMatch[0] : "";
-        const base = PHRASE_BN_TO_EN[trimmed];
-        const cap = base.charAt(0).toUpperCase() + base.slice(1);
-        return cap + punc;
-      }
-
-      const tokens = line.split(/(\s+)/);
-      const nonSpace = tokens.filter(t => t.trim().length > 0);
-      if (nonSpace.length >= 3) {
-        const lastClean = nonSpace[nonSpace.length - 1].replace(/[.,!?;:।]/g, "");
-        const firstClean = nonSpace[0].replace(/[.,!?;:।]/g, "");
-        if (WORD_BN_TO_EN[firstClean] && WORD_BN_TO_EN[lastClean]) {
-          const subj = WORD_BN_TO_EN[firstClean];
-          const verb = WORD_BN_TO_EN[lastClean];
-          const midMapped = nonSpace.slice(1, -1).map(w => {
-            if (/^\s+$/.test(w)) return w;
-            const c = w.replace(/[.,!?;:।]/g, "");
-            const p = w.slice(c.length);
-            return (WORD_BN_TO_EN[c] || c) + p;
-          }).join(" ");
-          const capSubj = subj.charAt(0).toUpperCase() + subj.slice(1);
-          return `${capSubj} ${verb} ${midMapped}`.trim();
-        }
-      }
-
-      return line.split(/(\s+)/).map(token => {
-        if (/^\s+$/.test(token) || token === "") return token;
-        const clean = token.replace(/[.,!?;:()"'“”‘’।]/g, "");
-        const punc = token.slice(clean.length);
-        if (WORD_BN_TO_EN[clean]) return WORD_BN_TO_EN[clean] + punc;
-        return token;
-      }).join("");
-    }
-
-    function englishToOtherLang(text, lang) {
-      if (lang === "bn") {
-        return text.split("\n").map(line => smartEnglishToBanglaLine(line)).join("\n");
-      }
-      const dict = LANG_EN_TO_OTHER[lang] || {};
-      return text.split("\n").map(line => {
-        const lowLine = line.toLowerCase().trim();
-        if (dict[lowLine]) return dict[lowLine];
-        return line.split(/(\s+)/).map(token => {
-          if (/^\s+$/.test(token) || token === "") return token;
-          const clean = token.replace(/[.,!?;:()"'“”‘’]/g, "");
-          const punc = token.slice(clean.length);
-          const low = clean.toLowerCase();
-          if (dict[low]) return dict[low] + punc;
-          return token;
-        }).join("");
-      }).join("\n");
-    }
-
-    function otherLangToEnglish(text, lang) {
-      if (lang === "bn") {
-        return text.split("\n").map(line => smartBanglaToEnglishLine(line)).join("\n");
-      }
-      const revDict = LANG_OTHER_TO_EN[lang] || {};
-      return text.split("\n").map(line => {
-        const lowLine = line.toLowerCase().trim();
-        if (revDict[lowLine]) {
-          const w = revDict[lowLine];
-          return w.charAt(0).toUpperCase() + w.slice(1);
-        }
-        return line.split(/(\s+)/).map(token => {
-          if (/^\s+$/.test(token) || token === "") return token;
-          const clean = token.replace(/[.,!?;:()"'“”‘’]/g, "");
-          const punc = token.slice(clean.length);
-          const low = clean.toLowerCase();
-          if (revDict[low]) return revDict[low] + punc;
-          return token;
-        }).join("");
-      }).join("\n");
-    }
-
-    function convertTextBridge(text, inLang, outLang) {
+    function offlineBridgeTranslate(text, inLang, outLang) {
       if (!text.trim()) return "";
       if (inLang === outLang) return text;
 
-      let engText = text;
+      // Step 1: Convert input -> English
+      let eng = text;
       if (inLang === "ps") {
-        engText = decodePSToEnglish(text);
+        eng = decodePSToEnglish(text);
+      } else if (inLang === "bn") {
+        eng = translateBanglaParagraphToEnglish(text);
       } else if (inLang !== "en") {
-        engText = otherLangToEnglish(text, inLang);
+        const rev = LANG_OTHER_TO_EN[inLang] || {};
+        eng = text.split("\n").map(line => {
+          const lowL = line.toLowerCase().trim();
+          if (rev[lowL]) return rev[lowL].charAt(0).toUpperCase() + rev[lowL].slice(1);
+          return line.split(/(\s+)/).map(tok => {
+            const c = tok.replace(/[.,!?;:]/g, "").toLowerCase();
+            return rev[c] || tok;
+          }).join("");
+        }).join("\n");
       }
 
-      if (outLang === "en") return engText;
-      if (outLang === "ps") return encodeEnglishToPS(engText);
-      return englishToOtherLang(engText, outLang);
+      // Step 2: Convert English -> Target Output
+      if (outLang === "en") return eng;
+      if (outLang === "ps") return encodeEnglishToPS(eng);
+      if (outLang === "bn") return translateEnglishParagraphToBangla(eng);
+
+      const dict = LANG_EN_TO_OTHER[outLang] || {};
+      return eng.split("\n").map(line => {
+        const lowL = line.toLowerCase().replace(/[?.!]+$/g, "").trim();
+        if (dict[lowL]) return dict[lowL];
+        return line.split(/(\s+)/).map(tok => {
+          if (/^\s+$/.test(tok) || !tok) return tok;
+          const clean = tok.replace(/[.,!?;:()"'“”‘’]/g, "");
+          const punc = tok.slice(clean.length);
+          const low = clean.toLowerCase();
+          if (dict[low]) return dict[low] + punc;
+          if (EN_TO_BN_LEX[low]) return tok;
+          return tok;
+        }).join("");
+      }).join("\n");
+    }
+
+    async function fetchOnlineParagraphTranslation(text, fromCode, toCode) {
+      if (fromCode === "ps" || toCode === "ps") return null;
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 3500);
+        const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${encodeURIComponent(fromCode)}|${encodeURIComponent(toCode)}`;
+        const resp = await fetch(url, { signal: controller.signal });
+        clearTimeout(timer);
+        if (!resp.ok) return null;
+        const data = await resp.json();
+        const translated = data && data.responseData && data.responseData.translatedText;
+        if (!translated || /MYMEMORY WARNING/i.test(translated)) return null;
+        return translated;
+      } catch {
+        return null;
+      }
+    }
+
+    async function translateAnyText(text, inLang, outLang, statusEl) {
+      if (!text.trim()) return "";
+      if (inLang === outLang) return text;
+
+      // Always compute reliable offline result first
+      const offlineResult = offlineBridgeTranslate(text, inLang, outLang);
+
+      // If PS is involved, cipher rules apply directly
+      if (inLang === "ps") {
+        const plainEn = decodePSToEnglish(text);
+        if (outLang === "en") return plainEn;
+        if (outLang === "bn") {
+          const onlineBn = await fetchOnlineParagraphTranslation(plainEn, "en", "bn");
+          return onlineBn || translateEnglishParagraphToBangla(plainEn);
+        }
+        const onlineOther = await fetchOnlineParagraphTranslation(plainEn, "en", outLang);
+        return onlineOther || offlineResult;
+      }
+
+      if (outLang === "ps") {
+        let enSource = text;
+        if (inLang !== "en") {
+          const onlineEn = await fetchOnlineParagraphTranslation(text, inLang, "en");
+          enSource = onlineEn || offlineBridgeTranslate(text, inLang, "en");
+        }
+        return encodeEnglishToPS(enSource);
+      }
+
+      // Standard language to language (supports full paragraphs!)
+      if (statusEl) statusEl.textContent = "Translating paragraph...";
+      const onlineRes = await fetchOnlineParagraphTranslation(text, inLang, outLang);
+      if (statusEl) statusEl.textContent = "";
+      return onlineRes || offlineResult;
     }
 
     function getLangName(code) {
@@ -1122,12 +1271,12 @@
       const a = getLangName(inLang);
       const b = getLangName(outLang);
       if (inLang === outLang) return `Direct: <b>${a}</b>`;
-      if (inLang === "en" || outLang === "en") {
-        return `Bridge: <b>${a} → ${b}</b>`;
-      }
-      return `Bridge: <b>${a} → English (Auto) → ${b}</b>`;
+      return `Bridge: <b>${a} → ${b}</b> (Paragraph & Sentence Ready)`;
     }
 
+    // =========================================================================
+    // VAULT & PIN STATE
+    // =========================================================================
     const NOTES_KEY = "r2p_ps_vault_notes_v1";
     let isVaultUnlocked = false;
     let sessionPinVerified = false;
@@ -1178,6 +1327,9 @@
       calcReset();
     }
 
+    // =========================================================================
+    // CALCULATOR LOGIC
+    // =========================================================================
     let cCurrent = "0";
     let cPrev = null;
     let cOp = null;
@@ -1216,7 +1368,6 @@
         calcReset();
         return;
       }
-
       if (key === "DEL") {
         if (cResetNext || cCurrent.length <= 1) {
           cCurrent = "0";
@@ -1227,7 +1378,6 @@
         updateCalcScreen();
         return;
       }
-
       if (key === "±") {
         if (cCurrent !== "0" && cCurrent !== "Error") {
           cCurrent = cCurrent.startsWith("-") ? cCurrent.slice(1) : "-" + cCurrent;
@@ -1235,7 +1385,6 @@
         }
         return;
       }
-
       if (key === "%") {
         const val = parseFloat(cCurrent);
         if (!Number.isNaN(val)) {
@@ -1244,7 +1393,6 @@
         }
         return;
       }
-
       if (/^[0-9]$/.test(key)) {
         if (cCurrent === "0" || cResetNext || cCurrent === "Error") {
           cCurrent = key;
@@ -1255,7 +1403,6 @@
         updateCalcScreen();
         return;
       }
-
       if (key === ".") {
         if (cResetNext) {
           cCurrent = "0.";
@@ -1266,7 +1413,6 @@
         updateCalcScreen();
         return;
       }
-
       if (["+", "-", "*", "/"].includes(key)) {
         if (cOp && !cResetNext && cPrev !== null) {
           cCurrent = computeCalc(cPrev, cCurrent, cOp);
@@ -1278,7 +1424,6 @@
         updateCalcScreen(`${cPrev} ${sym}`);
         return;
       }
-
       if (key === "=") {
         if (cCurrent === SECRET_UNLOCK_PIN && cPrev === null) {
           unlockPressCount += 1;
@@ -1290,7 +1435,6 @@
           updateCalcScreen(`${cCurrent} (${unlockPressCount}/${SECRET_UNLOCK_PRESS_COUNT})`);
           return;
         }
-
         if (cOp && cPrev !== null) {
           const sym = cOp === "*" ? "×" : cOp === "/" ? "÷" : cOp === "-" ? "−" : "+";
           const fullExpr = `${cPrev} ${sym} ${cCurrent} =`;
@@ -1310,18 +1454,27 @@
       });
     });
 
+    // =========================================================================
+    // TRANSLATOR TAB
+    // =========================================================================
     function updateTransBridgeInfo() {
       const inL = document.getElementById("transInLang").value;
       const outL = document.getElementById("transOutLang").value;
       document.getElementById("transBridgeInfo").innerHTML = getBridgeRouteText(inL, outL);
     }
 
-    function runTranslatorNow() {
+    async function runTranslatorNow() {
       const raw = document.getElementById("transInput").value;
       const inL = document.getElementById("transInLang").value;
       const outL = document.getElementById("transOutLang").value;
-      const res = convertTextBridge(raw, inL, outL);
-      document.getElementById("transOutput").textContent = res || "—";
+      const outEl = document.getElementById("transOutput");
+      if (!raw.trim()) {
+        outEl.textContent = "—";
+        return;
+      }
+      outEl.textContent = "Translating...";
+      const res = await translateAnyText(raw, inL, outL);
+      outEl.textContent = res || "—";
     }
 
     document.getElementById("transInLang").addEventListener("change", () => {
@@ -1360,13 +1513,16 @@
     document.getElementById("copyTransOutBtn").addEventListener("click", () => {
       requirePinThen(() => {
         const txt = document.getElementById("transOutput").textContent;
-        if (txt && txt !== "—") {
+        if (txt && txt !== "—" && txt !== "Translating...") {
           navigator.clipboard?.writeText(txt);
           showToast("Output copied");
         }
       });
     });
 
+    // =========================================================================
+    // NOTEPAD TAB
+    // =========================================================================
     function getNotes() {
       try {
         return JSON.parse(localStorage.getItem(NOTES_KEY) || "[]");
@@ -1430,16 +1586,18 @@
         .replace(/"/g, "&quot;");
     }
 
-    function runNoteTranslate() {
+    async function runNoteTranslate() {
       const raw = document.getElementById("noteBodyInput").value;
       const inL = document.getElementById("noteInLang").value;
       const outL = document.getElementById("noteOutLang").value;
+      const outEl = document.getElementById("noteOutput");
       if (!raw.trim()) {
         showToast("Enter input text first");
         return;
       }
-      const out = convertTextBridge(raw, inL, outL);
-      document.getElementById("noteOutput").textContent = out || "—";
+      outEl.textContent = "Translating...";
+      const out = await translateAnyText(raw, inL, outL);
+      outEl.textContent = out || "—";
     }
 
     document.getElementById("noteTranslateBtn").addEventListener("click", () => {
@@ -1460,7 +1618,7 @@
     document.getElementById("copyNoteOutBtn").addEventListener("click", () => {
       requirePinThen(() => {
         const txt = document.getElementById("noteOutput").textContent;
-        if (txt && txt !== "—") {
+        if (txt && txt !== "—" && txt !== "Translating...") {
           navigator.clipboard?.writeText(txt);
           showToast("Output copied");
         }
@@ -1494,9 +1652,39 @@
       document.getElementById("noteOutput").textContent = "—";
     });
 
+    // =========================================================================
+    // REGISTRATION DOC (SHOWN IN PS LANGUAGE, CONVERTIBLE TO ANY LANGUAGE)
+    // =========================================================================
     function renderRegDoc() {
-      document.getElementById("regDocViewer").textContent = REGISTRATION_DOC_TEXT;
+      document.getElementById("regDocViewer").textContent = REGISTRATION_DOC_PS;
+      convertDocToSelectedLang();
     }
+
+    async function convertDocToSelectedLang() {
+      const targetLang = document.getElementById("docTargetLang").value;
+      const outEl = document.getElementById("docConvertedOutput");
+      outEl.textContent = "Converting...";
+      const res = await translateAnyText(REGISTRATION_DOC_PS, "ps", targetLang);
+      outEl.textContent = res || REGISTRATION_DOC_PS;
+    }
+
+    document.getElementById("docTargetLang").addEventListener("change", () => {
+      requirePinThen(convertDocToSelectedLang);
+    });
+
+    document.getElementById("docConvertBtn").addEventListener("click", () => {
+      requirePinThen(convertDocToSelectedLang);
+    });
+
+    document.getElementById("copyDocOutBtn").addEventListener("click", () => {
+      requirePinThen(() => {
+        const txt = document.getElementById("docConvertedOutput").textContent;
+        if (txt && txt !== "—" && txt !== "Converting...") {
+          navigator.clipboard?.writeText(txt);
+          showToast("Doc output copied");
+        }
+      });
+    });
 
     function triggerPdfPrint(title, content) {
       const area = document.getElementById("printArea");
@@ -1592,13 +1780,17 @@
 
     document.getElementById("docPdfBtn").addEventListener("click", () => {
       requirePinThen(() => {
-        triggerPdfPrint("Registration Document", REGISTRATION_DOC_TEXT);
+        const conv = document.getElementById("docConvertedOutput").textContent;
+        const content = (conv && conv !== "—") ? conv : REGISTRATION_DOC_PS;
+        triggerPdfPrint("Registration Document", content);
       });
     });
 
     document.getElementById("docImgBtn").addEventListener("click", () => {
       requirePinThen(() => {
-        generateGalleryImage("Registration Document", REGISTRATION_DOC_TEXT, "r2p-registration-doc.png");
+        const conv = document.getElementById("docConvertedOutput").textContent;
+        const content = (conv && conv !== "—") ? conv : REGISTRATION_DOC_PS;
+        generateGalleryImage("Registration Document", content, "r2p-registration-doc.png");
       });
     });
 
@@ -1617,6 +1809,9 @@
       document.getElementById("imgModal").classList.remove("open");
     });
 
+    // =========================================================================
+    // PIN MODAL & BOTTOM NAVIGATION
+    // =========================================================================
     document.getElementById("cancelPinModalBtn").addEventListener("click", () => {
       pendingPinAction = null;
       document.getElementById("pinModal").classList.remove("open");
@@ -1659,4 +1854,4 @@
   })();
   </script>
 </body>
-            </html>
+              </html>
