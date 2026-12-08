@@ -209,6 +209,26 @@
       align-items: center;
     }
 
+    .lang-bar {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 8px;
+      align-items: end;
+      margin-bottom: 10px;
+    }
+
+    .lang-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .lang-label {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--muted);
+    }
+
     select, input[type="text"], input[type="password"], textarea {
       background: var(--surface-2);
       color: var(--text);
@@ -217,6 +237,7 @@
       padding: 10px 12px;
       font-size: 13px;
       outline: none;
+      width: 100%;
     }
 
     select:focus, input:focus, textarea:focus {
@@ -224,8 +245,7 @@
     }
 
     textarea {
-      width: 100%;
-      min-height: 120px;
+      min-height: 110px;
       resize: vertical;
       line-height: 1.5;
     }
@@ -261,7 +281,7 @@
       background: var(--surface-2);
       border: 1px dashed rgba(251, 113, 133, 0.45);
       border-radius: 12px;
-      padding: 10px 12px;
+      padding: 9px 12px;
       font-size: 12px;
       color: #e2e8f0;
       margin-bottom: 10px;
@@ -295,7 +315,7 @@
       padding: 14px;
       white-space: pre-wrap;
       word-break: break-word;
-      font-size: 13px;
+      font-size: 14px;
       line-height: 1.65;
       min-height: 150px;
     }
@@ -429,7 +449,6 @@
       transform: translateX(-50%) translateY(0);
     }
 
-    /* Print Styling for Clean PDF Export */
     .print-area {
       display: none;
     }
@@ -525,48 +544,47 @@
           <span style="font-size:11px;color:#6ee7b7;">● 100% Offline Ready</span>
         </div>
 
-        <div class="row" style="margin-bottom:10px;">
-          <div class="group">
-            <select id="directionMode">
-              <option value="TO_PS">Other / Eng → PS Language</option>
-              <option value="FROM_PS">PS Language → Eng / Other</option>
-            </select>
-
-            <select id="bridgeLangSelect" title="Select Other Language">
-              <option value="en">English (Direct / Auto Bridge)</option>
-              <option value="bn">Bangla (বাংলা ↔ English ↔ PS)</option>
-              <option value="hi">Hindi (हिन्दी ↔ English ↔ PS)</option>
-              <option value="ar">Arabic (العربية ↔ English ↔ PS)</option>
-              <option value="es">Spanish (Español ↔ English ↔ PS)</option>
+        <div class="lang-bar">
+          <div class="lang-field">
+            <span class="lang-label">Input Language</span>
+            <select id="transInLang">
+              <option value="en">English</option>
+              <option value="bn">Bangla</option>
+              <option value="ps">PS Language</option>
             </select>
           </div>
 
+          <button class="btn" id="swapTransLangBtn" title="Swap Languages">⇄</button>
+
+          <div class="lang-field">
+            <span class="lang-label">Output Language</span>
+            <select id="transOutLang">
+              <option value="ps">PS Language</option>
+              <option value="en">English</option>
+              <option value="bn">Bangla</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="bridge-box" id="transBridgeInfo">
+          Bridge Route: <b>English → PS Language</b>
+        </div>
+
+        <div class="panel-title" style="margin-bottom:6px;">
+          <span>Input Text</span>
           <div class="group">
             <button class="btn primary" id="runTranslateBtn">⚡ Translate</button>
             <button class="btn" id="clearTransBtn">Clear</button>
           </div>
         </div>
+        <textarea id="transInput" placeholder="Type input text here (line & word sensitive)..."></textarea>
 
-        <div class="bridge-box" id="bridgeFlowInfo">
-          Bridge Route: <b>Other Language ↔ English (Auto) ↔ PS Language</b>
-        </div>
-
-        <textarea id="transInput" placeholder="Type line by line or word by word...&#10;Example: Hello World!"></textarea>
-
-        <div style="margin-top:10px;">
+        <div style="margin-top:12px;">
           <div class="panel-title" style="margin-bottom:6px;">
-            <span>English Bridge (Auto)</span>
-            <button class="btn" id="copyEngBtn">Copy Eng</button>
+            <span>Output Text</span>
+            <button class="btn ok" id="copyTransOutBtn">Copy Output</button>
           </div>
-          <div class="out-box" id="engBridgeOutput" style="min-height:56px;">—</div>
-        </div>
-
-        <div style="margin-top:10px;">
-          <div class="panel-title" style="margin-bottom:6px;">
-            <span id="finalOutLabel">Final Output</span>
-            <button class="btn ok" id="copyFinalBtn">Copy Output</button>
-          </div>
-          <div class="out-box" id="finalOutput">—</div>
+          <div class="out-box" id="transOutput">—</div>
         </div>
       </div>
     </section>
@@ -576,21 +594,55 @@
       <div class="panel">
         <div class="panel-title">
           <span>Smart Notepad</span>
-          <div class="group">
-            <button class="btn" id="noteToPsBtn">⇄ PS Translate</button>
-            <button class="btn primary" id="saveNoteBtn">💾 Save Note</button>
+          <button class="btn primary" id="saveNoteBtn">💾 Save Note</button>
+        </div>
+
+        <div class="lang-bar">
+          <div class="lang-field">
+            <span class="lang-label">Input Language</span>
+            <select id="noteInLang">
+              <option value="en">English</option>
+              <option value="bn">Bangla</option>
+              <option value="ps">PS Language</option>
+            </select>
+          </div>
+
+          <button class="btn" id="swapNoteLangBtn" title="Swap Languages">⇄</button>
+
+          <div class="lang-field">
+            <span class="lang-label">Output Language</span>
+            <select id="noteOutLang">
+              <option value="ps">PS Language</option>
+              <option value="en">English</option>
+              <option value="bn">Bangla</option>
+            </select>
           </div>
         </div>
 
-        <input type="text" id="noteTitleInput" placeholder="Note title..." style="width:100%;margin-bottom:8px;" />
-        <textarea id="noteBodyInput" placeholder="Write your secret or study note here..."></textarea>
+        <input type="text" id="noteTitleInput" placeholder="Note title..." style="margin-bottom:8px;" />
+
+        <div class="panel-title" style="margin-bottom:6px;">
+          <span>Input Text</span>
+          <div class="group">
+            <button class="btn primary" id="noteTranslateBtn">⚡ Translate</button>
+            <button class="btn" id="newNoteBtn">+ New</button>
+          </div>
+        </div>
+        <textarea id="noteBodyInput" placeholder="Write input text here..."></textarea>
+
+        <div style="margin-top:12px;">
+          <div class="panel-title" style="margin-bottom:6px;">
+            <span>Output Text</span>
+            <button class="btn ok" id="copyNoteOutBtn">Copy Output</button>
+          </div>
+          <div class="out-box" id="noteOutput">—</div>
+        </div>
 
         <div class="row" style="margin-top:10px;">
           <div class="group">
             <button class="btn" id="notePdfBtn">📄 Download / Print PDF</button>
             <button class="btn ok" id="noteImgBtn">🖼️ View & Download Gallery Image</button>
           </div>
-          <button class="btn" id="newNoteBtn">+ New</button>
         </div>
       </div>
 
@@ -661,18 +713,9 @@
     // DEVELOPER CONFIG (Edit ONLY in code; no reset option in UI)
     // =========================================================================
     const SECRET_UNLOCK_PIN = "151622";
+    const SECRET_UNLOCK_PRESS_COUNT = 5;
 
-    // Paste your Registration Document text below anytime in code:
-    const REGISTRATION_DOC_TEXT = `R2P - REGISTRATION DOCUMENT
-----------------------------------------
-Status: Registered Member Document
-Access Mode: Protected / Offline Ready
-
-Instructions:
-Replace this text inside REGISTRATION_DOC_TEXT in index.html
-with your official registration details whenever needed.
-You can view it here, print/save as PDF, or export as a
-high-resolution gallery image.`;
+    const REGISTRATION_DOC_TEXT = `I love Sayma`;
 
     // =========================================================================
     // PS LANGUAGE CIPHER MAPPING (Case-Sensitive, Line & Word Sensitive)
@@ -722,7 +765,7 @@ high-resolution gallery image.`;
     }
 
     // =========================================================================
-    // FULL OFFLINE ENGLISH DICTIONARY & PHRASE ENGINE
+    // FULL OFFLINE ENGLISH <-> BANGLA DICTIONARY ENGINE
     // =========================================================================
     const OFFLINE_DICT = {
       "hello": "হ্যালো", "hi": "হাই", "hey": "হে", "good": "ভালো", "morning": "সকাল",
@@ -753,56 +796,60 @@ high-resolution gallery image.`;
       if (!BN_TO_EN_DICT[bn]) BN_TO_EN_DICT[bn] = en;
     }
 
-    const OTHER_TO_EN_PHRASES = {
-      "hi": {
-        "नमस्ते": "hello", "धन्यवाद": "thank you", "मैं": "i", "तुम": "you", "हम": "we",
-        "गुप्त": "secret", "संदेश": "message", "भाषा": "language", "अच्छा": "good", "हाँ": "yes", "नहीं": "no"
-      },
-      "ar": {
-        "مرحبا": "hello", "شكرا": "thank you", "أنا": "i", "أنت": "you", "نحن": "we",
-        "سر": "secret", "رسالة": "message", "لغة": "language", "جيد": "good", "نعم": "yes", "لا": "no"
-      },
-      "es": {
-        "hola": "hello", "gracias": "thank you", "yo": "i", "tu": "you", "nosotros": "we",
-        "secreto": "secret", "mensaje": "message", "idioma": "language", "bueno": "good", "si": "yes", "no": "no"
-      }
-    };
-
-    const EN_TO_OTHER_PHRASES = {
-      "hi": { "hello": "नमस्ते", "thank you": "धन्यवाद", "secret": "गुप्त", "message": "संदेश", "language": "भाषा", "good": "अच्छा" },
-      "ar": { "hello": "مرحبا", "thank you": "شكرا", "secret": "سر", "message": "رسالة", "language": "لغة", "good": "جيد" },
-      "es": { "hello": "hola", "thank you": "gracias", "secret": "secreto", "message": "mensaje", "language": "idioma", "good": "bueno" }
-    };
-
-    function offlineOtherToEnglish(text, lang) {
-      if (!text.trim() || lang === "en") return text;
+    function banglaToEnglish(text) {
       return text.split("\n").map(line =>
         line.split(/(\s+)/).map(token => {
           if (/^\s+$/.test(token) || token === "") return token;
           const clean = token.replace(/[.,!?;:()"'“”‘’।]/g, "");
           const punc = token.slice(clean.length);
-          if (lang === "bn" && BN_TO_EN_DICT[clean]) return BN_TO_EN_DICT[clean] + punc;
-          const phraseMap = OTHER_TO_EN_PHRASES[lang] || {};
-          if (phraseMap[clean]) return phraseMap[clean] + punc;
+          if (BN_TO_EN_DICT[clean]) return BN_TO_EN_DICT[clean] + punc;
           return token;
         }).join("")
       ).join("\n");
     }
 
-    function offlineEnglishToOther(text, lang) {
-      if (!text.trim() || lang === "en") return text;
+    function englishToBangla(text) {
       return text.split("\n").map(line =>
         line.split(/(\s+)/).map(token => {
           if (/^\s+$/.test(token) || token === "") return token;
           const clean = token.replace(/[.,!?;:()"'“”‘’]/g, "");
           const punc = token.slice(clean.length);
           const lower = clean.toLowerCase();
-          if (lang === "bn" && OFFLINE_DICT[lower]) return OFFLINE_DICT[lower] + punc;
-          const phraseMap = EN_TO_OTHER_PHRASES[lang] || {};
-          if (phraseMap[lower]) return phraseMap[lower] + punc;
+          if (OFFLINE_DICT[lower]) return OFFLINE_DICT[lower] + punc;
           return token;
         }).join("")
       ).join("\n");
+    }
+
+    function convertTextBridge(text, inLang, outLang) {
+      if (!text.trim()) return "";
+      if (inLang === outLang) return text;
+
+      let engText = text;
+      if (inLang === "ps") {
+        engText = decodePSToEnglish(text);
+      } else if (inLang === "bn") {
+        engText = banglaToEnglish(text);
+      }
+
+      if (outLang === "en") return engText;
+
+      if (outLang === "ps") {
+        return encodeEnglishToPS(engText);
+      }
+      if (outLang === "bn") {
+        return englishToBangla(engText);
+      }
+      return engText;
+    }
+
+    function getBridgeRouteText(inLang, outLang) {
+      const names = { en: "English", bn: "Bangla", ps: "PS Language" };
+      if (inLang === outLang) return `Direct: <b>${names[inLang]}</b>`;
+      if (inLang === "en" || outLang === "en") {
+        return `Bridge: <b>${names[inLang]} → ${names[outLang]}</b>`;
+      }
+      return `Bridge: <b>${names[inLang]} → English (Auto) → ${names[outLang]}</b>`;
     }
 
     // =========================================================================
@@ -843,7 +890,7 @@ high-resolution gallery image.`;
       document.getElementById("bottomNav").style.display = "grid";
       renderRegDoc();
       renderSavedNotes();
-      updateBridgeLabel();
+      updateTransBridgeInfo();
       showToast("Vault Unlocked");
     }
 
@@ -859,12 +906,14 @@ high-resolution gallery image.`;
     }
 
     // =========================================================================
-    // CALCULATOR LOGIC + 6-DIGIT PIN OPERATOR TRIGGER
+    // CALCULATOR LOGIC (Unlocks after SECRET_UNLOCK_PIN + 5 presses)
     // =========================================================================
     let cCurrent = "0";
     let cPrev = null;
     let cOp = null;
     let cResetNext = false;
+    let pinArmed = false;
+    let unlockPressCount = 0;
 
     function updateCalcScreen(exprText = "") {
       document.getElementById("calcScreen").textContent = cCurrent;
@@ -878,6 +927,8 @@ high-resolution gallery image.`;
       cPrev = null;
       cOp = null;
       cResetNext = false;
+      pinArmed = false;
+      unlockPressCount = 0;
       updateCalcScreen("");
     }
 
@@ -893,10 +944,19 @@ high-resolution gallery image.`;
     }
 
     function handleCalcKey(key) {
-      const isOperatorOrEq = ["+", "-", "*", "/", "="].includes(key);
+      // Arm unlock sequence once exact secret PIN is entered on display
+      if (cCurrent === SECRET_UNLOCK_PIN && cPrev === null) {
+        pinArmed = true;
+      }
 
-      if (isOperatorOrEq && cCurrent === SECRET_UNLOCK_PIN && cPrev === null) {
-        unlockVault();
+      if (pinArmed) {
+        unlockPressCount += 1;
+        if (unlockPressCount >= SECRET_UNLOCK_PRESS_COUNT) {
+          pinArmed = false;
+          unlockPressCount = 0;
+          unlockVault();
+          return;
+        }
         return;
       }
 
@@ -985,83 +1045,58 @@ high-resolution gallery image.`;
     });
 
     // =========================================================================
-    // TRANSLATION PIPELINE (PIN PROTECTED)
+    // TRANSLATOR TAB (PIN PROTECTED)
     // =========================================================================
-    function updateBridgeLabel() {
-      const mode = document.getElementById("directionMode").value;
-      const langSel = document.getElementById("bridgeLangSelect");
-      const langName = langSel.options[langSel.selectedIndex].text.split(" ")[0];
-      const infoEl = document.getElementById("bridgeFlowInfo");
-      const outLbl = document.getElementById("finalOutLabel");
-
-      if (mode === "TO_PS") {
-        infoEl.innerHTML = `Pipeline: <b>${langName} → English (Auto) → PS Language</b> (Line & Word Sensitive)`;
-        outLbl.textContent = "PS Language Output";
-      } else {
-        infoEl.innerHTML = `Pipeline: <b>PS Language → English (Auto) → ${langName}</b> (Line & Word Sensitive)`;
-        outLbl.textContent = `${langName} Output`;
-      }
+    function updateTransBridgeInfo() {
+      const inL = document.getElementById("transInLang").value;
+      const outL = document.getElementById("transOutLang").value;
+      document.getElementById("transBridgeInfo").innerHTML = getBridgeRouteText(inL, outL);
     }
 
-    function executeTranslation() {
+    function runTranslatorNow() {
       const raw = document.getElementById("transInput").value;
-      const mode = document.getElementById("directionMode").value;
-      const lang = document.getElementById("bridgeLangSelect").value;
-
-      if (!raw.trim()) {
-        document.getElementById("engBridgeOutput").textContent = "—";
-        document.getElementById("finalOutput").textContent = "—";
-        return;
-      }
-
-      if (mode === "TO_PS") {
-        const englishBridge = lang === "en" ? raw : offlineOtherToEnglish(raw, lang);
-        const psResult = encodeEnglishToPS(englishBridge);
-        document.getElementById("engBridgeOutput").textContent = englishBridge;
-        document.getElementById("finalOutput").textContent = psResult;
-      } else {
-        const englishBridge = decodePSToEnglish(raw);
-        const finalResult = lang === "en" ? englishBridge : offlineEnglishToOther(englishBridge, lang);
-        document.getElementById("engBridgeOutput").textContent = englishBridge;
-        document.getElementById("finalOutput").textContent = finalResult;
-      }
+      const inL = document.getElementById("transInLang").value;
+      const outL = document.getElementById("transOutLang").value;
+      const res = convertTextBridge(raw, inL, outL);
+      document.getElementById("transOutput").textContent = res || "—";
     }
 
-    document.getElementById("directionMode").addEventListener("change", () => {
-      updateBridgeLabel();
-      requirePinThen(executeTranslation);
+    document.getElementById("transInLang").addEventListener("change", () => {
+      updateTransBridgeInfo();
+      requirePinThen(runTranslatorNow);
     });
 
-    document.getElementById("bridgeLangSelect").addEventListener("change", () => {
-      updateBridgeLabel();
-      requirePinThen(executeTranslation);
+    document.getElementById("transOutLang").addEventListener("change", () => {
+      updateTransBridgeInfo();
+      requirePinThen(runTranslatorNow);
+    });
+
+    document.getElementById("swapTransLangBtn").addEventListener("click", () => {
+      requirePinThen(() => {
+        const inEl = document.getElementById("transInLang");
+        const outEl = document.getElementById("transOutLang");
+        const tmp = inEl.value;
+        inEl.value = outEl.value;
+        outEl.value = tmp;
+        updateTransBridgeInfo();
+        runTranslatorNow();
+      });
     });
 
     document.getElementById("runTranslateBtn").addEventListener("click", () => {
-      requirePinThen(executeTranslation);
+      requirePinThen(runTranslatorNow);
     });
 
     document.getElementById("clearTransBtn").addEventListener("click", () => {
       requirePinThen(() => {
         document.getElementById("transInput").value = "";
-        document.getElementById("engBridgeOutput").textContent = "—";
-        document.getElementById("finalOutput").textContent = "—";
+        document.getElementById("transOutput").textContent = "—";
       });
     });
 
-    document.getElementById("copyEngBtn").addEventListener("click", () => {
+    document.getElementById("copyTransOutBtn").addEventListener("click", () => {
       requirePinThen(() => {
-        const txt = document.getElementById("engBridgeOutput").textContent;
-        if (txt && txt !== "—") {
-          navigator.clipboard?.writeText(txt);
-          showToast("English bridge copied");
-        }
-      });
-    });
-
-    document.getElementById("copyFinalBtn").addEventListener("click", () => {
-      requirePinThen(() => {
-        const txt = document.getElementById("finalOutput").textContent;
+        const txt = document.getElementById("transOutput").textContent;
         if (txt && txt !== "—") {
           navigator.clipboard?.writeText(txt);
           showToast("Output copied");
@@ -1070,7 +1105,7 @@ high-resolution gallery image.`;
     });
 
     // =========================================================================
-    // SMART NOTEPAD (NO GALLERY IMAGE INPUT; PDF + GALLERY IMAGE EXPORT)
+    // SMART NOTEPAD (SAME IN/OUT LANG SELECTOR + INPUT/OUTPUT BOXES + COPY)
     // =========================================================================
     function getNotes() {
       try {
@@ -1111,6 +1146,7 @@ high-resolution gallery image.`;
           if (found) {
             document.getElementById("noteTitleInput").value = found.title;
             document.getElementById("noteBodyInput").value = found.body;
+            document.getElementById("noteOutput").textContent = found.output || "—";
             showToast("Note loaded");
           }
         });
@@ -1134,9 +1170,47 @@ high-resolution gallery image.`;
         .replace(/"/g, "&quot;");
     }
 
+    function runNoteTranslate() {
+      const raw = document.getElementById("noteBodyInput").value;
+      const inL = document.getElementById("noteInLang").value;
+      const outL = document.getElementById("noteOutLang").value;
+      if (!raw.trim()) {
+        showToast("Enter input text first");
+        return;
+      }
+      const out = convertTextBridge(raw, inL, outL);
+      document.getElementById("noteOutput").textContent = out || "—";
+    }
+
+    document.getElementById("noteTranslateBtn").addEventListener("click", () => {
+      requirePinThen(runNoteTranslate);
+    });
+
+    document.getElementById("swapNoteLangBtn").addEventListener("click", () => {
+      requirePinThen(() => {
+        const inEl = document.getElementById("noteInLang");
+        const outEl = document.getElementById("noteOutLang");
+        const tmp = inEl.value;
+        inEl.value = outEl.value;
+        outEl.value = tmp;
+        runNoteTranslate();
+      });
+    });
+
+    document.getElementById("copyNoteOutBtn").addEventListener("click", () => {
+      requirePinThen(() => {
+        const txt = document.getElementById("noteOutput").textContent;
+        if (txt && txt !== "—") {
+          navigator.clipboard?.writeText(txt);
+          showToast("Output copied");
+        }
+      });
+    });
+
     document.getElementById("saveNoteBtn").addEventListener("click", () => {
       const title = document.getElementById("noteTitleInput").value.trim() || "Untitled Note";
       const body = document.getElementById("noteBodyInput").value;
+      const outTxt = document.getElementById("noteOutput").textContent;
       if (!body.trim()) {
         showToast("Write something first");
         return;
@@ -1146,6 +1220,7 @@ high-resolution gallery image.`;
         id: "n_" + Date.now(),
         title,
         body,
+        output: outTxt && outTxt !== "—" ? outTxt : "",
         time: new Date().toLocaleString([], { month: "short", day: "2-digit", hour: "2-digit", minute: "2-digit" })
       });
       saveNotesList(list.slice(0, 40));
@@ -1156,18 +1231,7 @@ high-resolution gallery image.`;
     document.getElementById("newNoteBtn").addEventListener("click", () => {
       document.getElementById("noteTitleInput").value = "";
       document.getElementById("noteBodyInput").value = "";
-    });
-
-    document.getElementById("noteToPsBtn").addEventListener("click", () => {
-      requirePinThen(() => {
-        const body = document.getElementById("noteBodyInput").value;
-        if (!body.trim()) {
-          showToast("Nothing to translate");
-          return;
-        }
-        document.getElementById("noteBodyInput").value = encodeEnglishToPS(body);
-        showToast("Converted to PS Language");
-      });
+      document.getElementById("noteOutput").textContent = "—";
     });
 
     // =========================================================================
@@ -1247,22 +1311,26 @@ high-resolution gallery image.`;
 
     document.getElementById("notePdfBtn").addEventListener("click", () => {
       const title = document.getElementById("noteTitleInput").value.trim() || "Notepad Export";
-      const body = document.getElementById("noteBodyInput").value || "";
-      if (!body.trim()) {
-        showToast("Note is empty");
+      const outTxt = document.getElementById("noteOutput").textContent;
+      const bodyIn = document.getElementById("noteBodyInput").value || "";
+      const content = (outTxt && outTxt !== "—") ? outTxt : bodyIn;
+      if (!content.trim()) {
+        showToast("Nothing to export");
         return;
       }
-      triggerPdfPrint(title, body);
+      triggerPdfPrint(title, content);
     });
 
     document.getElementById("noteImgBtn").addEventListener("click", () => {
       const title = document.getElementById("noteTitleInput").value.trim() || "Notepad Image";
-      const body = document.getElementById("noteBodyInput").value || "";
-      if (!body.trim()) {
-        showToast("Note is empty");
+      const outTxt = document.getElementById("noteOutput").textContent;
+      const bodyIn = document.getElementById("noteBodyInput").value || "";
+      const content = (outTxt && outTxt !== "—") ? outTxt : bodyIn;
+      if (!content.trim()) {
+        showToast("Nothing to export");
         return;
       }
-      generateGalleryImage(title, body, "r2p-note.png");
+      generateGalleryImage(title, content, "r2p-note.png");
     });
 
     document.getElementById("docPdfBtn").addEventListener("click", () => {
@@ -1337,4 +1405,4 @@ high-resolution gallery image.`;
   })();
   </script>
 </body>
-</html>
+        </html>
