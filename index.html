@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0b0d12" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -18,6 +18,8 @@
       --accent-2: #fb7185;
       --ok: #10b981;
       --border: rgba(255, 255, 255, 0.1);
+      /* Universal safe clearance for 3-button & gesture navigation bars across all Android phones */
+      --nav-clearance: max(52px, calc(20px + env(safe-area-inset-bottom, 0px)));
     }
 
     * {
@@ -28,10 +30,15 @@
     html, body {
       margin: 0;
       padding: 0;
+      width: 100%;
+      min-height: 100%;
       background: var(--bg);
       color: var(--text);
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      overscroll-behavior-y: contain;
+      overscroll-behavior: none;
+      overscroll-behavior-y: none;
+      overscroll-behavior-x: none;
+      touch-action: manipulation;
     }
 
     button, select, textarea, input {
@@ -44,10 +51,10 @@
 
     /* ================= STEALTH CALCULATOR VAULT ================= */
     .calc-shell {
-      min-height: 100vh;
+      min-height: 100dvh;
       max-width: 460px;
       margin: 0 auto;
-      padding: 18px 14px 24px;
+      padding: 16px 14px calc(var(--nav-clearance) + 12px);
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -100,7 +107,7 @@
     }
 
     .c-btn {
-      height: 62px;
+      height: 60px;
       border-radius: 16px;
       border: 1px solid rgba(255, 255, 255, 0.08);
       background: #171c28;
@@ -138,8 +145,8 @@
       display: none;
       max-width: 860px;
       margin: 0 auto;
-      padding: 12px 12px 86px;
-      min-height: 100vh;
+      padding: 12px 12px calc(var(--nav-clearance) + 92px);
+      min-height: 100dvh;
     }
 
     .vault-shell.unlocked {
@@ -180,7 +187,7 @@
       border: 1px solid var(--border);
       border-radius: 16px;
       padding: 13px;
-      margin-bottom: 12px;
+      margin-bottom: 14px;
     }
 
     .panel-title {
@@ -221,6 +228,7 @@
       display: flex;
       flex-direction: column;
       gap: 4px;
+      min-width: 0;
     }
 
     .lang-label {
@@ -347,38 +355,44 @@
       overflow: hidden;
     }
 
+    /* Universal Floating Bottom Navigation — safely elevated above ALL Android/iOS nav bars */
     .bottom-nav {
       position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      z-index: 40;
-      background: rgba(11, 13, 18, 0.96);
-      backdrop-filter: blur(10px);
-      border-top: 1px solid var(--border);
+      bottom: var(--nav-clearance);
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 28px);
+      max-width: 520px;
+      z-index: 45;
+      background: rgba(20, 24, 33, 0.98);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 20px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65);
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      padding: 6px 4px;
+      gap: 6px;
+      padding: 7px;
     }
 
     .nav-btn {
       background: transparent;
       border: none;
       color: var(--muted);
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 800;
-      padding: 6px 2px;
-      border-radius: 10px;
+      padding: 10px 6px;
+      border-radius: 14px;
       cursor: pointer;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 2px;
+      gap: 3px;
     }
 
     .nav-btn.active {
       color: #ffffff;
-      background: rgba(225, 29, 72, 0.2);
+      background: rgba(225, 29, 72, 0.26);
     }
 
     /* Modals */
@@ -427,7 +441,7 @@
 
     .toast {
       position: fixed;
-      bottom: 74px;
+      bottom: calc(var(--nav-clearance) + 76px);
       left: 50%;
       transform: translateX(-50%) translateY(20px);
       background: #1f2937;
@@ -530,7 +544,7 @@
         </svg>
         <div>
           <div class="brand-title">R2P - PS Translator</div>
-          <div class="brand-sub">Offline Cipher • Bangla↔Eng Bridge • Notes & Doc</div>
+          <div class="brand-sub">14 Languages • PS Cipher Bridge • Notes & Doc</div>
         </div>
       </div>
       <button class="btn" id="lockNowBtn">🔒 Calculator</button>
@@ -541,28 +555,20 @@
       <div class="panel">
         <div class="panel-title">
           <span>Line & Word Sensitive Translator</span>
-          <span style="font-size:11px;color:#6ee7b7;">● Smart Offline Engine</span>
+          <span style="font-size:11px;color:#6ee7b7;">● 14 Languages Ready</span>
         </div>
 
         <div class="lang-bar">
           <div class="lang-field">
             <span class="lang-label">Input Language</span>
-            <select id="transInLang">
-              <option value="en">English</option>
-              <option value="bn">Bangla</option>
-              <option value="ps">PS Language</option>
-            </select>
+            <select class="lang-select" id="transInLang"></select>
           </div>
 
           <button class="btn" id="swapTransLangBtn" title="Swap Languages">⇄</button>
 
           <div class="lang-field">
             <span class="lang-label">Output Language</span>
-            <select id="transOutLang">
-              <option value="ps">PS Language</option>
-              <option value="en">English</option>
-              <option value="bn">Bangla</option>
-            </select>
+            <select class="lang-select" id="transOutLang"></select>
           </div>
         </div>
 
@@ -577,7 +583,7 @@
             <button class="btn" id="clearTransBtn">Clear</button>
           </div>
         </div>
-        <textarea id="transInput" placeholder="Type sentence or word line by line...&#10;Example: How are you? / আমি তোমাকে ভালোবাসি"></textarea>
+        <textarea id="transInput" placeholder="Write here..."></textarea>
 
         <div style="margin-top:12px;">
           <div class="panel-title" style="margin-bottom:6px;">
@@ -600,22 +606,14 @@
         <div class="lang-bar">
           <div class="lang-field">
             <span class="lang-label">Input Language</span>
-            <select id="noteInLang">
-              <option value="en">English</option>
-              <option value="bn">Bangla</option>
-              <option value="ps">PS Language</option>
-            </select>
+            <select class="lang-select" id="noteInLang"></select>
           </div>
 
           <button class="btn" id="swapNoteLangBtn" title="Swap Languages">⇄</button>
 
           <div class="lang-field">
             <span class="lang-label">Output Language</span>
-            <select id="noteOutLang">
-              <option value="ps">PS Language</option>
-              <option value="en">English</option>
-              <option value="bn">Bangla</option>
-            </select>
+            <select class="lang-select" id="noteOutLang"></select>
           </div>
         </div>
 
@@ -628,7 +626,7 @@
             <button class="btn" id="newNoteBtn">+ New</button>
           </div>
         </div>
-        <textarea id="noteBodyInput" placeholder="Write input text here..."></textarea>
+        <textarea id="noteBodyInput" placeholder="Write here..."></textarea>
 
         <div style="margin-top:12px;">
           <div class="panel-title" style="margin-bottom:6px;">
@@ -717,6 +715,50 @@
 
     const REGISTRATION_DOC_TEXT = `I love Sayma`;
 
+    const SUPPORTED_LANGUAGES = [
+      { code: "en", label: "English" },
+      { code: "bn", label: "Bangla (বাংলা)" },
+      { code: "ps", label: "PS Language" },
+      { code: "es", label: "Spanish (Español)" },
+      { code: "hi", label: "Hindi (हिन्दी)" },
+      { code: "ar", label: "Arabic (العربية)" },
+      { code: "zh", label: "Chinese (中文)" },
+      { code: "ja", label: "Japanese (日本語)" },
+      { code: "ko", label: "Korean (한국어)" },
+      { code: "ru", label: "Russian (Русский)" },
+      { code: "fr", label: "French (Français)" },
+      { code: "de", label: "German (Deutsch)" },
+      { code: "pt", label: "Portuguese (Português)" },
+      { code: "tr", label: "Turkish (Türkçe)" }
+    ];
+
+    function populateLanguageSelects() {
+      const html = SUPPORTED_LANGUAGES.map(l => `<option value="${l.code}">${l.label}</option>`).join("");
+      document.querySelectorAll("select.lang-select").forEach(sel => {
+        sel.innerHTML = html;
+      });
+      document.getElementById("transInLang").value = "en";
+      document.getElementById("transOutLang").value = "ps";
+      document.getElementById("noteInLang").value = "en";
+      document.getElementById("noteOutLang").value = "ps";
+    }
+    populateLanguageSelects();
+
+    // Prevent accidental pull-to-refresh at scroll top across all mobile browsers/WebViews
+    let touchStartY = 0;
+    document.addEventListener("touchstart", (e) => {
+      if (e.touches.length === 1) touchStartY = e.touches[0].clientY;
+    }, { passive: true });
+
+    document.addEventListener("touchmove", (e) => {
+      if (e.touches.length === 1) {
+        const y = e.touches[0].clientY;
+        if (window.scrollY <= 0 && y > touchStartY) {
+          e.preventDefault();
+        }
+      }
+    }, { passive: false });
+
     // =========================================================================
     // PS LANGUAGE CIPHER MAPPING (Case-Sensitive, Line & Word Sensitive)
     // =========================================================================
@@ -765,7 +807,7 @@
     }
 
     // =========================================================================
-    // SMART OFFLINE BANGLA <-> ENGLISH PHRASE, GRAMMAR & VOCABULARY ENGINE
+    // MULTI-LANGUAGE OFFLINE PHRASE & VOCABULARY BRIDGE (VIA ENGLISH)
     // =========================================================================
     const PHRASE_EN_TO_BN = {
       "how are you": "তুমি কেমন আছো",
@@ -851,7 +893,6 @@
       if (!WORD_BN_TO_EN[bn]) WORD_BN_TO_EN[bn] = en;
     }
 
-    // Common Bengali inflections & pronouns mapped cleanly to English
     Object.assign(WORD_BN_TO_EN, {
       "আমি": "I", "আমাকে": "me", "আমার": "my", "আমরা": "we", "আমাদের": "our",
       "তুমি": "you", "তোমাকে": "you", "তোমার": "your", "আপনি": "you", "আপনার": "your",
@@ -864,6 +905,95 @@
       "জানি": "know", "বুঝি": "understand", "চাই": "want", "আছে": "have", "নেই": "no", "না": "no", "হ্যাঁ": "yes"
     });
 
+    const LANG_EN_TO_OTHER = {
+      es: {
+        "hello": "hola", "hi": "hola", "good": "bueno", "morning": "mañana", "night": "noche",
+        "thank": "gracias", "thanks": "gracias", "please": "por favor", "sorry": "lo siento",
+        "yes": "sí", "no": "no", "i": "yo", "you": "tú", "we": "nosotros", "they": "ellos",
+        "love": "amor", "friend": "amigo", "secret": "secreto", "message": "mensaje", "world": "mundo",
+        "how are you": "¿cómo estás?", "i love you": "te amo", "good morning": "buenos días"
+      },
+      hi: {
+        "hello": "नमस्ते", "hi": "नमस्ते", "good": "अच्छा", "morning": "सुबह", "night": "रात",
+        "thank": "धन्यवाद", "thanks": "धन्यवाद", "please": "कृपया", "sorry": "क्षमा करें",
+        "yes": "हाँ", "no": "नहीं", "i": "मैं", "you": "तुम", "we": "हम", "they": "वे",
+        "love": "प्यार", "friend": "दोस्त", "secret": "गुप्त", "message": "संदेश", "world": "दुनिया",
+        "how are you": "आप कैसे हैं?", "i love you": "मैं तुमसे प्यार करता हूँ", "good morning": "सुप्रभात"
+      },
+      ar: {
+        "hello": "مرحبا", "hi": "مرحبا", "good": "جيد", "morning": "صباح", "night": "ليل",
+        "thank": "شكرا", "thanks": "شكرا", "please": "من فضلك", "sorry": "آسف",
+        "yes": "نعم", "no": "لا", "i": "أنا", "you": "أنت", "we": "نحن", "they": "هم",
+        "love": "حب", "friend": "صديق", "secret": "سر", "message": "رسالة", "world": "عالم",
+        "how are you": "كيف حالك؟", "i love you": "أنا أحبك", "good morning": "صباح الخير"
+      },
+      zh: {
+        "hello": "你好", "hi": "你好", "good": "好", "morning": "早上", "night": "晚上",
+        "thank": "谢谢", "thanks": "谢谢", "please": "请", "sorry": "对不起",
+        "yes": "是", "no": "不", "i": "我", "you": "你", "we": "我们", "they": "他们",
+        "love": "爱", "friend": "朋友", "secret": "秘密", "message": "消息", "world": "世界",
+        "how are you": "你好吗？", "i love you": "我爱你", "good morning": "早上好"
+      },
+      ja: {
+        "hello": "こんにちは", "hi": "やあ", "good": "良い", "morning": "朝", "night": "夜",
+        "thank": "ありがとう", "thanks": "ありがとう", "please": "お願いします", "sorry": "ごめんなさい",
+        "yes": "はい", "no": "いいえ", "i": "私", "you": "あなた", "we": "私たち", "they": "彼ら",
+        "love": "愛", "friend": "友達", "secret": "秘密", "message": "メッセージ", "world": "世界",
+        "how are you": "お元気ですか？", "i love you": "愛しています", "good morning": "おはようございます"
+      },
+      ko: {
+        "hello": "안녕하세요", "hi": "안녕", "good": "좋아요", "morning": "아침", "night": "밤",
+        "thank": "감사합니다", "thanks": "고마워요", "please": "제발", "sorry": "죄송합니다",
+        "yes": "네", "no": "아니요", "i": "나", "you": "너", "we": "우리", "they": "그들",
+        "love": "사랑", "friend": "친구", "secret": "비밀", "message": "메시지", "world": "세계",
+        "how are you": "어떻게 지내세요?", "i love you": "사랑해요", "good morning": "좋은 아침이에요"
+      },
+      ru: {
+        "hello": "привет", "hi": "привет", "good": "хороший", "morning": "утро", "night": "ночь",
+        "thank": "спасибо", "thanks": "спасибо", "please": "пожалуйста", "sorry": "извините",
+        "yes": "да", "no": "нет", "i": "я", "you": "ты", "we": "мы", "they": "они",
+        "love": "любовь", "friend": "друг", "secret": "секрет", "message": "сообщение", "world": "мир",
+        "how are you": "как дела?", "i love you": "я тебя люблю", "good morning": "доброе утро"
+      },
+      fr: {
+        "hello": "bonjour", "hi": "salut", "good": "bon", "morning": "matin", "night": "nuit",
+        "thank": "merci", "thanks": "merci", "please": "s'il vous plaît", "sorry": "désolé",
+        "yes": "oui", "no": "non", "i": "je", "you": "tu", "we": "nous", "they": "ils",
+        "love": "amour", "friend": "ami", "secret": "secret", "message": "message", "world": "monde",
+        "how are you": "comment ça va ?", "i love you": "je t'aime", "good morning": "bonjour"
+      },
+      de: {
+        "hello": "hallo", "hi": "hallo", "good": "gut", "morning": "morgen", "night": "nacht",
+        "thank": "danke", "thanks": "danke", "please": "bitte", "sorry": "entschuldigung",
+        "yes": "ja", "no": "nein", "i": "ich", "you": "du", "we": "wir", "they": "sie",
+        "love": "liebe", "friend": "freund", "secret": "geheimnis", "message": "nachricht", "world": "welt",
+        "how are you": "wie geht es dir?", "i love you": "ich liebe dich", "good morning": "guten morgen"
+      },
+      pt: {
+        "hello": "olá", "hi": "oi", "good": "bom", "morning": "manhã", "night": "noite",
+        "thank": "obrigado", "thanks": "obrigado", "please": "por favor", "sorry": "desculpe",
+        "yes": "sim", "no": "não", "i": "eu", "you": "você", "we": "nós", "they": "eles",
+        "love": "amor", "friend": "amigo", "secret": "segredo", "message": "mensagem", "world": "mundo",
+        "how are you": "como vai?", "i love you": "eu te amo", "good morning": "bom dia"
+      },
+      tr: {
+        "hello": "merhaba", "hi": "selam", "good": "iyi", "morning": "sabah", "night": "gece",
+        "thank": "teşekkürler", "thanks": "sağ ol", "please": "lütfen", "sorry": "özür dilerim",
+        "yes": "evet", "no": "hayır", "i": "ben", "you": "sen", "we": "biz", "they": "onlar",
+        "love": "aşk", "friend": "arkadaş", "secret": "gizli", "message": "mesaj", "world": "dünya",
+        "how are you": "nasılsın?", "i love you": "seni seviyorum", "good morning": "günaydın"
+      }
+    };
+
+    const LANG_OTHER_TO_EN = {};
+    for (const [langCode, dict] of Object.entries(LANG_EN_TO_OTHER)) {
+      const rev = {};
+      for (const [enKey, otherVal] of Object.entries(dict)) {
+        rev[otherVal.toLowerCase()] = enKey;
+      }
+      LANG_OTHER_TO_EN[langCode] = rev;
+    }
+
     function smartEnglishToBanglaLine(line) {
       const trimmedLower = line.toLowerCase().replace(/[?.!]+$/g, "").trim();
       if (PHRASE_EN_TO_BN[trimmedLower]) {
@@ -872,9 +1002,7 @@
         return PHRASE_EN_TO_BN[trimmedLower] + punc;
       }
 
-      // Pattern handling for common English sentence structures
-      let working = line;
-      working = working.replace(/\b([a-z]+)\s+and\s+([a-z]+)\b/gi, (_, a, b) => {
+      let working = line.replace(/\b([a-z]+)\s+and\s+([a-z]+)\b/gi, (_, a, b) => {
         const ba = WORD_EN_TO_BN[a.toLowerCase()] || a;
         const bb = WORD_EN_TO_BN[b.toLowerCase()] || b;
         return `${ba} এবং ${bb}`;
@@ -886,7 +1014,6 @@
         const punc = token.slice(clean.length);
         const lower = clean.toLowerCase();
 
-        // Handle -ing / -ed / -s forms gracefully
         if (WORD_EN_TO_BN[lower]) return WORD_EN_TO_BN[lower] + punc;
         if (lower.endsWith("ing") && lower.length > 4) {
           const base = lower.slice(0, -3);
@@ -915,7 +1042,6 @@
         return cap + punc;
       }
 
-      // Subject-Object-Verb reorder helper when Bengali sentence ends with a verb
       const tokens = line.split(/(\s+)/);
       const nonSpace = tokens.filter(t => t.trim().length > 0);
       if (nonSpace.length >= 3) {
@@ -944,45 +1070,76 @@
       }).join("");
     }
 
-    function englishToBangla(text) {
-      return text.split("\n").map(line => smartEnglishToBanglaLine(line)).join("\n");
+    function englishToOtherLang(text, lang) {
+      if (lang === "bn") {
+        return text.split("\n").map(line => smartEnglishToBanglaLine(line)).join("\n");
+      }
+      const dict = LANG_EN_TO_OTHER[lang] || {};
+      return text.split("\n").map(line => {
+        const lowLine = line.toLowerCase().trim();
+        if (dict[lowLine]) return dict[lowLine];
+        return line.split(/(\s+)/).map(token => {
+          if (/^\s+$/.test(token) || token === "") return token;
+          const clean = token.replace(/[.,!?;:()"'“”‘’]/g, "");
+          const punc = token.slice(clean.length);
+          const low = clean.toLowerCase();
+          if (dict[low]) return dict[low] + punc;
+          return token;
+        }).join("");
+      }).join("\n");
     }
 
-    function banglaToEnglish(text) {
-      return text.split("\n").map(line => smartBanglaToEnglishLine(line)).join("\n");
+    function otherLangToEnglish(text, lang) {
+      if (lang === "bn") {
+        return text.split("\n").map(line => smartBanglaToEnglishLine(line)).join("\n");
+      }
+      const revDict = LANG_OTHER_TO_EN[lang] || {};
+      return text.split("\n").map(line => {
+        const lowLine = line.toLowerCase().trim();
+        if (revDict[lowLine]) {
+          const w = revDict[lowLine];
+          return w.charAt(0).toUpperCase() + w.slice(1);
+        }
+        return line.split(/(\s+)/).map(token => {
+          if (/^\s+$/.test(token) || token === "") return token;
+          const clean = token.replace(/[.,!?;:()"'“”‘’]/g, "");
+          const punc = token.slice(clean.length);
+          const low = clean.toLowerCase();
+          if (revDict[low]) return revDict[low] + punc;
+          return token;
+        }).join("");
+      }).join("\n");
     }
 
     function convertTextBridge(text, inLang, outLang) {
       if (!text.trim()) return "";
       if (inLang === outLang) return text;
 
-      // Step 1: Convert input to English bridge
       let engText = text;
       if (inLang === "ps") {
         engText = decodePSToEnglish(text);
-      } else if (inLang === "bn") {
-        engText = banglaToEnglish(text);
+      } else if (inLang !== "en") {
+        engText = otherLangToEnglish(text, inLang);
       }
 
       if (outLang === "en") return engText;
+      if (outLang === "ps") return encodeEnglishToPS(engText);
+      return englishToOtherLang(engText, outLang);
+    }
 
-      // Step 2: Convert English bridge to target output language
-      if (outLang === "ps") {
-        return encodeEnglishToPS(engText);
-      }
-      if (outLang === "bn") {
-        return englishToBangla(engText);
-      }
-      return engText;
+    function getLangName(code) {
+      const found = SUPPORTED_LANGUAGES.find(x => x.code === code);
+      return found ? found.label.split(" ")[0] : code;
     }
 
     function getBridgeRouteText(inLang, outLang) {
-      const names = { en: "English", bn: "Bangla", ps: "PS Language" };
-      if (inLang === outLang) return `Direct: <b>${names[inLang]}</b>`;
+      const a = getLangName(inLang);
+      const b = getLangName(outLang);
+      if (inLang === outLang) return `Direct: <b>${a}</b>`;
       if (inLang === "en" || outLang === "en") {
-        return `Bridge: <b>${names[inLang]} → ${names[outLang]}</b>`;
+        return `Bridge: <b>${a} → ${b}</b>`;
       }
-      return `Bridge: <b>${names[inLang]} → English (Auto) → ${names[outLang]}</b>`;
+      return `Bridge: <b>${a} → English (Auto) → ${b}</b>`;
     }
 
     // =========================================================================
@@ -1447,94 +1604,4 @@
       const bodyIn = document.getElementById("noteBodyInput").value || "";
       const content = (outTxt && outTxt !== "—") ? outTxt : bodyIn;
       if (!content.trim()) {
-        showToast("Nothing to export");
-        return;
-      }
-      triggerPdfPrint(title, content);
-    });
-
-    document.getElementById("noteImgBtn").addEventListener("click", () => {
-      const title = document.getElementById("noteTitleInput").value.trim() || "Notepad Image";
-      const outTxt = document.getElementById("noteOutput").textContent;
-      const bodyIn = document.getElementById("noteBodyInput").value || "";
-      const content = (outTxt && outTxt !== "—") ? outTxt : bodyIn;
-      if (!content.trim()) {
-        showToast("Nothing to export");
-        return;
-      }
-      generateGalleryImage(title, content, "r2p-note.png");
-    });
-
-    document.getElementById("docPdfBtn").addEventListener("click", () => {
-      requirePinThen(() => {
-        triggerPdfPrint("Registration Document", REGISTRATION_DOC_TEXT);
-      });
-    });
-
-    document.getElementById("docImgBtn").addEventListener("click", () => {
-      requirePinThen(() => {
-        generateGalleryImage("Registration Document", REGISTRATION_DOC_TEXT, "r2p-registration-doc.png");
-      });
-    });
-
-    document.getElementById("downloadImgBtn").addEventListener("click", () => {
-      if (!currentGeneratedImgDataUrl) return;
-      const a = document.createElement("a");
-      a.href = currentGeneratedImgDataUrl;
-      a.download = currentGeneratedImgName;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      showToast("Saved to Gallery / Downloads");
-    });
-
-    document.getElementById("closeImgModalBtn").addEventListener("click", () => {
-      document.getElementById("imgModal").classList.remove("open");
-    });
-
-    // =========================================================================
-    // PIN MODAL HANDLERS & BOTTOM NAVIGATION
-    // =========================================================================
-    document.getElementById("cancelPinModalBtn").addEventListener("click", () => {
-      pendingPinAction = null;
-      document.getElementById("pinModal").classList.remove("open");
-    });
-
-    document.getElementById("confirmPinModalBtn").addEventListener("click", () => {
-      const entered = document.getElementById("modalPinInput").value.trim();
-      if (entered === SECRET_UNLOCK_PIN) {
-        sessionPinVerified = true;
-        document.getElementById("pinModal").classList.remove("open");
-        const fn = pendingPinAction;
-        pendingPinAction = null;
-        if (typeof fn === "function") fn();
-      } else {
-        showToast("Incorrect PIN");
-        document.getElementById("modalPinInput").value = "";
-      }
-    });
-
-    document.getElementById("lockNowBtn").addEventListener("click", lockToCalculator);
-
-    document.querySelectorAll("#bottomNav .nav-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        const tab = btn.dataset.tab;
-        const switchTab = () => {
-          document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
-          document.querySelectorAll("#bottomNav .nav-btn").forEach(b => b.classList.remove("active"));
-          document.getElementById("tab-" + tab).classList.add("active");
-          btn.classList.add("active");
-          if (tab === "doc") renderRegDoc();
-        };
-
-        if (tab === "translate" || tab === "doc") {
-          requirePinThen(switchTab);
-        } else {
-          switchTab();
-        }
-      });
-    });
-  })();
-  </script>
-</body>
-</html>
+        showToast("
