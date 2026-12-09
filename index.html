@@ -252,9 +252,9 @@
     }
 
     textarea {
-      min-height: 125px;
+      min-height: 135px;
       resize: vertical;
-      line-height: 1.55;
+      line-height: 1.6;
     }
 
     .btn {
@@ -300,11 +300,11 @@
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 12px;
-      min-height: 105px;
+      min-height: 115px;
       white-space: pre-wrap;
       word-break: break-word;
       font-size: 13px;
-      line-height: 1.6;
+      line-height: 1.65;
     }
 
     .section {
@@ -543,7 +543,7 @@
         </svg>
         <div>
           <div class="brand-title">R2P - PS Translator</div>
-          <div class="brand-sub">14 Languages • Paragraph & Sentence Engine</div>
+          <div class="brand-sub">14 Languages • Meaning & Spelling Preserved</div>
         </div>
       </div>
       <button type="button" class="btn" id="lockNowBtn">🔒 Calculator</button>
@@ -553,8 +553,8 @@
     <section id="tab-translate" class="section active">
       <div class="panel">
         <div class="panel-title">
-          <span>Paragraph, Sentence & Word Translator</span>
-          <span style="font-size:11px;color:#6ee7b7;">● 14 Languages Ready</span>
+          <span>Paragraph & Sentence Translator</span>
+          <span id="transStatusBadge" style="font-size:11px;color:#6ee7b7;">● Meaning-Lock Ready</span>
         </div>
 
         <div class="lang-bar">
@@ -572,11 +572,11 @@
         </div>
 
         <div class="bridge-box" id="transBridgeInfo">
-          Bridge Route: <b>English → PS Language</b>
+          Bridge Route: <b>English → Bangla</b> (Sentence & Paragraph Segmented)
         </div>
 
         <div class="panel-title" style="margin-bottom:6px;">
-          <span>Input Paragraph / Sentences</span>
+          <span>Input Paragraph / Long Text</span>
           <div class="group">
             <button type="button" class="btn primary" id="runTranslateBtn">⚡ Translate</button>
             <button type="button" class="btn" id="clearTransBtn">Clear</button>
@@ -756,7 +756,7 @@
     }
     populateLanguageSelects();
 
-    // Prevent pull-to-refresh
+    // Prevent accidental pull-to-refresh
     let touchStartY = 0;
     document.addEventListener("touchstart", (e) => {
       if (e.touches.length === 1) touchStartY = e.touches[0].clientY;
@@ -772,7 +772,7 @@
     }, { passive: false });
 
     // =========================================================================
-    // PS CIPHER MAPPING
+    // PS CIPHER MAPPING (CASE & WORD BOUNDARY PRESERVING)
     // =========================================================================
     const PS_MAP_UPPER = {
       A: "F", B: "I", C: "A", D: "G", E: "M", F: "O", G: "D", H: "H", I: "N",
@@ -820,7 +820,7 @@
     const REGISTRATION_DOC_PS = encodeEnglishToPS(REGISTRATION_DOC_PLAIN);
 
     // =========================================================================
-    // SENTENCE & PARAGRAPH TRANSLATION ENGINE (ONLINE + OFFLINE GRAMMAR ENGINE)
+    // MEANING & SPELLING PRESERVING SEGMENT TRANSLATOR
     // =========================================================================
     const EN_TO_BN_LEX = {
       "i": "আমি", "me": "আমাকে", "my": "আমার", "mine": "আমার", "myself": "আমি নিজে",
@@ -833,7 +833,6 @@
       "this": "এই", "that": "ওই", "these": "এগুলো", "those": "ওগুলো",
       "who": "কে", "whom": "কাকে", "whose": "কার", "what": "কী", "which": "কোনটি",
       "where": "কোথায়", "when": "কখন", "why": "কেন", "how": "কীভাবে",
-      "a": "একটি", "an": "একটি", "the": "",
       "am": "হই", "is": "হয়", "are": "হয়", "was": "ছিল", "were": "ছিল", "be": "হওয়া", "been": "হয়েছে", "being": "হওয়া",
       "have": "আছে", "has": "আছে", "had": "ছিল",
       "do": "করা", "does": "করে", "did": "করেছিল", "done": "করা",
@@ -913,21 +912,17 @@
 
       if (isFuture) {
         if (subjLower === "i" || subjLower === "we") return isNeg ? `${root}ব না` : `${root}ব`;
-        if (subjLower === "you") return isNeg ? `${root}বে না` : `${root}বে`;
         return isNeg ? `${root}বে না` : `${root}বে`;
       }
-
       if (isPast) {
         if (subjLower === "i" || subjLower === "we") return isNeg ? `${root}নি` : `${root}ছিলাম`;
         return isNeg ? `${root}নি` : `${root}ছিল`;
       }
-
       if (isProg) {
         if (subjLower === "i" || subjLower === "we") return isNeg ? `${root}ছি না` : `${root}ছি`;
         if (subjLower === "you") return isNeg ? `${root}ছো না` : `${root}ছো`;
         return isNeg ? `${root}ছে না` : `${root}ছে`;
       }
-
       return isNeg ? `${root} না` : root;
     }
 
@@ -936,7 +931,6 @@
       if (!cleanClause) return "";
       const lower = cleanClause.toLowerCase();
 
-      // Special common full sentences
       const special = {
         "how are you": "তুমি কেমন আছো",
         "how are you doing": "তুমি কেমন আছো",
@@ -956,7 +950,6 @@
       const words = cleanClause.replace(/[.,!?;:]/g, "").split(/\s+/).filter(Boolean);
       const wLow = words.map(w => w.toLowerCase());
 
-      // Pattern: Subject + (am/is/are/was/were/will/can) + (not)? + (verb/adj/ing) + (objects)
       const subjects = ["i", "we", "you", "he", "she", "it", "they"];
       if (words.length >= 2 && subjects.includes(wLow[0])) {
         const subjWord = EN_TO_BN_LEX[wLow[0]] || words[0];
@@ -1023,7 +1016,7 @@
         }
       }
 
-      // Word-by-word fallback for general words
+      // Single pass token lookup to avoid double-translation spelling corruption
       return cleanClause.split(/(\s+)/).map(tok => {
         if (/^\s+$/.test(tok) || !tok) return tok;
         const m = tok.match(/^([^\w\u0980-\u09FF]*)([\w\u0980-\u09FF]+)([^\w\u0980-\u09FF]*)$/);
@@ -1031,7 +1024,7 @@
         const [, pre, core, post] = m;
         const low = core.toLowerCase();
         if (low === "a" || low === "an" || low === "the") return pre + post;
-        const tr = EN_TO_BN_LEX[low] || core;
+        const tr = Object.prototype.hasOwnProperty.call(EN_TO_BN_LEX, low) ? EN_TO_BN_LEX[low] : core;
         return pre + tr + post;
       }).join("").replace(/\s+/g, " ").trim();
     }
@@ -1039,7 +1032,6 @@
     function translateEnglishParagraphToBangla(text) {
       return text.split("\n").map(line => {
         if (!line.trim()) return "";
-        // Split by sentence delimiters while preserving punctuation
         const parts = line.split(/([.!?]+(?:\s+|$))/);
         let out = "";
         for (let i = 0; i < parts.length; i += 2) {
@@ -1069,17 +1061,21 @@
             continue;
           }
           const tokens = s.split(/\s+/).map(t => t.replace(/[।.,!?;:]/g, "")).filter(Boolean);
-          if (tokens.length >= 2) {
+          if (tokens.length >= 3) {
             const first = BN_TO_EN_LEX[tokens[0]];
             const last = BN_TO_EN_LEX[tokens[tokens.length - 1]];
-            if (first && last && tokens.length >= 3) {
-              const mid = tokens.slice(1, -1).map(w => BN_TO_EN_LEX[w] || w).join(" ");
+            if (first && last) {
+              const mid = tokens.slice(1, -1).map(w =>
+                Object.prototype.hasOwnProperty.call(BN_TO_EN_LEX, w) ? BN_TO_EN_LEX[w] : w
+              ).join(" ");
               const cap = first.charAt(0).toUpperCase() + first.slice(1);
               result += `${cap} ${last} ${mid}`.trim() + p;
               continue;
             }
           }
-          const mapped = tokens.map(w => BN_TO_EN_LEX[w] || w).join(" ");
+          const mapped = tokens.map(w =>
+            Object.prototype.hasOwnProperty.call(BN_TO_EN_LEX, w) ? BN_TO_EN_LEX[w] : w
+          ).join(" ");
           const cap = mapped.charAt(0).toUpperCase() + mapped.slice(1);
           result += cap + p;
         }
@@ -1087,7 +1083,6 @@
       }).join("\n");
     }
 
-    // Other languages dictionary + online MyMemory fallback for full paragraphs/sentences
     const LANG_EN_TO_OTHER = {
       es: {
         "i": "yo", "you": "tú", "he": "él", "she": "ella", "we": "nosotros", "they": "ellos",
@@ -1170,7 +1165,6 @@
       if (!text.trim()) return "";
       if (inLang === outLang) return text;
 
-      // Step 1: Convert input -> English
       let eng = text;
       if (inLang === "ps") {
         eng = decodePSToEnglish(text);
@@ -1183,12 +1177,11 @@
           if (rev[lowL]) return rev[lowL].charAt(0).toUpperCase() + rev[lowL].slice(1);
           return line.split(/(\s+)/).map(tok => {
             const c = tok.replace(/[.,!?;:]/g, "").toLowerCase();
-            return rev[c] || tok;
+            return Object.prototype.hasOwnProperty.call(rev, c) ? rev[c] : tok;
           }).join("");
         }).join("\n");
       }
 
-      // Step 2: Convert English -> Target Output
       if (outLang === "en") return eng;
       if (outLang === "ps") return encodeEnglishToPS(eng);
       if (outLang === "bn") return translateEnglishParagraphToBangla(eng);
@@ -1202,64 +1195,108 @@
           const clean = tok.replace(/[.,!?;:()"'“”‘’]/g, "");
           const punc = tok.slice(clean.length);
           const low = clean.toLowerCase();
-          if (dict[low]) return dict[low] + punc;
-          if (EN_TO_BN_LEX[low]) return tok;
+          if (Object.prototype.hasOwnProperty.call(dict, low)) return dict[low] + punc;
           return tok;
         }).join("");
       }).join("\n");
     }
 
-    async function fetchOnlineParagraphTranslation(text, fromCode, toCode) {
+    // Split long paragraph into safe chunks preserving line breaks & sentence boundaries
+    function splitParagraphIntoChunks(text, maxChunkLen = 420) {
+      const lines = text.split("\n");
+      const chunks = [];
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        const sep = i < lines.length - 1 ? "\n" : "";
+        if (!line.trim()) {
+          chunks.push({ text: line + sep, translate: false });
+          continue;
+        }
+        if (line.length <= maxChunkLen) {
+          chunks.push({ text: line + sep, translate: true });
+          continue;
+        }
+        // Split long line by sentence/clause boundaries without breaking words
+        const sentences = line.match(/[^.!?।]+[.!?।]*\s*/g) || [line];
+        let current = "";
+        for (const s of sentences) {
+          if ((current + s).length > maxChunkLen && current.trim()) {
+            chunks.push({ text: current, translate: true });
+            current = s;
+          } else {
+            current += s;
+          }
+        }
+        if (current) {
+          chunks.push({ text: current + sep, translate: true });
+        } else if (sep) {
+          chunks.push({ text: sep, translate: false });
+        }
+      }
+      return chunks;
+    }
+
+    async function fetchSingleChunkOnline(chunkText, fromCode, toCode) {
       if (fromCode === "ps" || toCode === "ps") return null;
       try {
         const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 3500);
-        const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${encodeURIComponent(fromCode)}|${encodeURIComponent(toCode)}`;
+        const timer = setTimeout(() => controller.abort(), 3800);
+        const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(chunkText.trim())}&langpair=${encodeURIComponent(fromCode)}|${encodeURIComponent(toCode)}`;
         const resp = await fetch(url, { signal: controller.signal });
         clearTimeout(timer);
         if (!resp.ok) return null;
         const data = await resp.json();
         const translated = data && data.responseData && data.responseData.translatedText;
         if (!translated || /MYMEMORY WARNING/i.test(translated)) return null;
-        return translated;
+        return translated.trim();
       } catch {
         return null;
       }
     }
 
-    async function translateAnyText(text, inLang, outLang, statusEl) {
+    async function translateParagraphSegmented(text, inLang, outLang, statusEl) {
       if (!text.trim()) return "";
       if (inLang === outLang) return text;
 
-      // Always compute reliable offline result first
-      const offlineResult = offlineBridgeTranslate(text, inLang, outLang);
-
-      // If PS is involved, cipher rules apply directly
+      // Handle PS Cipher directly while keeping paragraph structure
       if (inLang === "ps") {
         const plainEn = decodePSToEnglish(text);
         if (outLang === "en") return plainEn;
-        if (outLang === "bn") {
-          const onlineBn = await fetchOnlineParagraphTranslation(plainEn, "en", "bn");
-          return onlineBn || translateEnglishParagraphToBangla(plainEn);
-        }
-        const onlineOther = await fetchOnlineParagraphTranslation(plainEn, "en", outLang);
-        return onlineOther || offlineResult;
+        return translateParagraphSegmented(plainEn, "en", outLang, statusEl);
       }
 
       if (outLang === "ps") {
         let enSource = text;
         if (inLang !== "en") {
-          const onlineEn = await fetchOnlineParagraphTranslation(text, inLang, "en");
-          enSource = onlineEn || offlineBridgeTranslate(text, inLang, "en");
+          enSource = await translateParagraphSegmented(text, inLang, "en", statusEl);
         }
         return encodeEnglishToPS(enSource);
       }
 
-      // Standard language to language (supports full paragraphs!)
-      if (statusEl) statusEl.textContent = "Translating paragraph...";
-      const onlineRes = await fetchOnlineParagraphTranslation(text, inLang, outLang);
-      if (statusEl) statusEl.textContent = "";
-      return onlineRes || offlineResult;
+      const chunks = splitParagraphIntoChunks(text, 420);
+      const outParts = [];
+
+      for (let idx = 0; idx < chunks.length; idx++) {
+        const item = chunks[idx];
+        if (!item.translate || !item.text.trim()) {
+          outParts.push(item.text);
+          continue;
+        }
+        if (statusEl && chunks.length > 1) {
+          statusEl.textContent = `Translating part ${idx + 1}/${chunks.length}...`;
+        }
+        const leadingSpace = (item.text.match(/^\s+/) || [""])[0];
+        const trailingSpace = (item.text.match(/\s+$/) || [""])[0];
+        const corePart = item.text.trim();
+
+        const localFallback = offlineBridgeTranslate(corePart, inLang, outLang);
+        const onlinePart = await fetchSingleChunkOnline(corePart, inLang, outLang);
+        const chosen = onlinePart || localFallback;
+        outParts.push(leadingSpace + chosen + trailingSpace);
+      }
+
+      if (statusEl) statusEl.textContent = "● Meaning-Lock Ready";
+      return outParts.join("");
     }
 
     function getLangName(code) {
@@ -1271,7 +1308,7 @@
       const a = getLangName(inLang);
       const b = getLangName(outLang);
       if (inLang === outLang) return `Direct: <b>${a}</b>`;
-      return `Bridge: <b>${a} → ${b}</b> (Paragraph & Sentence Ready)`;
+      return `Bridge: <b>${a} → ${b}</b> (Segmented Paragraph & Spelling Lock)`;
     }
 
     // =========================================================================
@@ -1468,12 +1505,13 @@
       const inL = document.getElementById("transInLang").value;
       const outL = document.getElementById("transOutLang").value;
       const outEl = document.getElementById("transOutput");
+      const badge = document.getElementById("transStatusBadge");
       if (!raw.trim()) {
         outEl.textContent = "—";
         return;
       }
       outEl.textContent = "Translating...";
-      const res = await translateAnyText(raw, inL, outL);
+      const res = await translateParagraphSegmented(raw, inL, outL, badge);
       outEl.textContent = res || "—";
     }
 
@@ -1513,7 +1551,7 @@
     document.getElementById("copyTransOutBtn").addEventListener("click", () => {
       requirePinThen(() => {
         const txt = document.getElementById("transOutput").textContent;
-        if (txt && txt !== "—" && txt !== "Translating...") {
+        if (txt && txt !== "—" && !txt.startsWith("Translating")) {
           navigator.clipboard?.writeText(txt);
           showToast("Output copied");
         }
@@ -1596,7 +1634,7 @@
         return;
       }
       outEl.textContent = "Translating...";
-      const out = await translateAnyText(raw, inL, outL);
+      const out = await translateParagraphSegmented(raw, inL, outL);
       outEl.textContent = out || "—";
     }
 
@@ -1618,7 +1656,7 @@
     document.getElementById("copyNoteOutBtn").addEventListener("click", () => {
       requirePinThen(() => {
         const txt = document.getElementById("noteOutput").textContent;
-        if (txt && txt !== "—" && txt !== "Translating...") {
+        if (txt && txt !== "—" && !txt.startsWith("Translating")) {
           navigator.clipboard?.writeText(txt);
           showToast("Output copied");
         }
@@ -1664,7 +1702,7 @@
       const targetLang = document.getElementById("docTargetLang").value;
       const outEl = document.getElementById("docConvertedOutput");
       outEl.textContent = "Converting...";
-      const res = await translateAnyText(REGISTRATION_DOC_PS, "ps", targetLang);
+      const res = await translateParagraphSegmented(REGISTRATION_DOC_PS, "ps", targetLang);
       outEl.textContent = res || REGISTRATION_DOC_PS;
     }
 
@@ -1679,7 +1717,7 @@
     document.getElementById("copyDocOutBtn").addEventListener("click", () => {
       requirePinThen(() => {
         const txt = document.getElementById("docConvertedOutput").textContent;
-        if (txt && txt !== "—" && txt !== "Converting...") {
+        if (txt && txt !== "—" && !txt.startsWith("Converting")) {
           navigator.clipboard?.writeText(txt);
           showToast("Doc output copied");
         }
@@ -1809,9 +1847,6 @@
       document.getElementById("imgModal").classList.remove("open");
     });
 
-    // =========================================================================
-    // PIN MODAL & BOTTOM NAVIGATION
-    // =========================================================================
     document.getElementById("cancelPinModalBtn").addEventListener("click", () => {
       pendingPinAction = null;
       document.getElementById("pinModal").classList.remove("open");
@@ -1854,4 +1889,4 @@
   })();
   </script>
 </body>
-              </html>
+  </html>
